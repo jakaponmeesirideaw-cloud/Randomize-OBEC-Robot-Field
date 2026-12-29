@@ -6,11 +6,12 @@
 <title>จัดสนามหุ่นยนต์กู้ภัย สพฐ.</title>
 <style>
 :root{--mat:#2f5d50;--ink:#14211d;--paper:#fff;--soft:#eef2f0;--line:#c9d3cf;--go:#f2b705}
-*{box-sizing:border-box;font-family:Sarabun,system-ui,sans-serif}
+*{touch-action:manipulation;box-sizing:border-box;font-family:Sarabun,system-ui,sans-serif}
 body{margin:0;background:var(--soft);color:var(--ink);padding:12px}
 main{max-width:900px;margin:auto}
 h1{font-size:20px;margin:0 0 10px}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button{-webkit-user-select:none;user-select:none}
 button,select{font-size:14px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 button.main{background:var(--go);border-color:var(--go);font-weight:700;font-size:16px;flex:1}
