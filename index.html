@@ -21,6 +21,8 @@ button:disabled{opacity:.35}
 .cell i{position:absolute;display:block}
 .dot{width:18%;height:18%;border-radius:50%;background:#ffd500}
 .hole{width:66%;height:100%;background:#211a18}
+#field{position:relative}
+#route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #status{font-size:14px;min-height:20px}
 #pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
 #pal button{padding:4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -34,8 +36,11 @@ details{margin-top:10px}
 <h1>จัดสนามหุ่นยนต์กู้ภัย สพฐ.</h1>
 <div class="row" id="levels"></div>
 <div class="row" id="grades"></div>
+<div class="row" id="starts"></div>
+<div class="row" id="routes"></div>
 <div class="row"><button class="main" id="rand">สุ่มสนาม</button><button id="clear">ล้าง</button></div>
 <div id="field"></div>
+<div class="row" id="legs"></div>
 <div id="status" class="row" aria-live="polite"></div>
 <div class="row"><button id="rot" disabled>หมุน 90°</button><button id="del" disabled>ลบแผ่น</button><span>แตะแผ่น แล้วแตะอีกช่องเพื่อสลับที่</span></div>
 <div id="pal"></div>
@@ -57,14 +62,17 @@ const T=[
 ].map(([id,name,w,def,color])=>({id,name,w:[...w].map(Number),def,color}));
 const D=Object.fromEntries(T.map(t=>[t.id,t]));
 const $=id=>document.getElementById(id);
+let startMode='random';
+try{startMode=localStorage.getItem('TileStock_start')||startMode}catch(e){}
+let routeMode='off';
+try{routeMode=localStorage.getItem('TileStock_route')||routeMode}catch(e){}
 let level='high',grade='p',grid=Array(N).fill(null),sel=null,pick=null,stock={};
 
 const colors=()=>level=='mid'?['drop_green']:['drop_green','drop_red','drop_yellow','drop_blue'];
 const allowed=id=>!(id=='tile_bumps'&&grade=='p')&&!(id=='tile_bridge'&&grade!='u')&&!(id.startsWith('drop_')&&level=='mid'&&id!='drop_green');
 function defaults(){T.forEach(t=>stock[t.id]=t.def);if(level=='mid')T.forEach(t=>{if(t.color)stock[t.id]=t.id=='drop_green'?4:0})}
 
-// แผ่นปล่อยถุงระดับกลางมี 2 ลาย: v=1 คือมีขอบเดียว
-function walls(c){if(c.id=='tile_bridge')return[0,1,2,3].map(d=>(c.open||[1,3]).includes(d)?0:1);const b=c.v?[0,0,0,1]:D[c.id].w,r=c.rot/90,w=[];for(let i=0;i<4;i++)w[(i+r)%4]=b[i];return w}
+function walls(c){if(c.id=='tile_bridge')return[0,1,2,3].map(d=>(c.open||[1,3]).includes(d)?0:1);const b=D[c.id].w,r=c.rot/90,w=[];for(let i=0;i<4;i++)w[(i+r)%4]=b[i];return w}
 const border=i=>[i<COLS,i%COLS==COLS-1,i>=N-COLS,i%COLS==0];
 const gaps=(c,i)=>c.id=='tile_bridge'?0:border(i).filter((b,d)=>b&&!walls(c)[d]).length;
 function orient(c,i){const o=[0,90,180,270].map(rot=>({...c,rot})).sort(()=>Math.random()-.5);return o.sort((a,b)=>gaps(a,i)-gaps(b,i))[0]}
@@ -96,12 +104,81 @@ function blocked(g){
 function rightHand(g){
   let i=g.findIndex(c=>c&&c.id=='start_tile'),h=0;const seen=new Set(i<0?[]:[i]),states=new Set();
   while(i>=0&&!states.has(i*4+h)){states.add(i*4+h);
-    for(const t of[1,0,3,2]){const d=(h+t)%4,j=i+[-COLS,1,COLS,-1][d];
+    for(const t of(routeMode=='left'?[3,0,1,2]:[1,0,3,2])){const d=(h+t)%4,j=i+[-COLS,1,COLS,-1][d];
       if(border(i)[d]||walls(g[i])[d]||!g[j]||g[j].id=='tile_black_hole'||walls(g[j])[(d+2)%4])continue;
       i=j;h=d;seen.add(i);break}}
   return seen;
 }
-const skipped=g=>{const seen=rightHand(g);return g.filter((c,i)=>c&&/drop|cp|bumps|bridge/.test(c.id)&&!seen.has(i)).length};
+const skipped=g=>{if(level=='mid')return 0;const seen=rightHand(g);return g.filter((c,i)=>c&&/drop|cp|bumps|bridge/.test(c.id)&&!seen.has(i)).length};
+const STEP=[-COLS,1,COLS,-1];
+const canGo=(g,i,d)=>{const j=i+STEP[d];return !border(i)[d]&&!!g[i]&&!!g[j]&&g[j].id!='tile_black_hole'&&!walls(g[i])[d]&&!walls(g[j])[(d+2)%4]};
+// ระดับกลาง: ผ่านจุดปล่อยถุงและ CP ครบแล้วกลับ START / ระดับสูง: จบที่จุดปล่อยถุงสุดท้าย
+const targets=g=>[...g.keys()].filter(i=>g[i]&&(level=='mid'?/drop|cp/:/drop/).test(g[i].id));
+// เวลาโดยประมาณ (เดินตรง 1 ช่อง = 1) ปรับตัวเลขให้ตรงกับหุ่นของตัวเองได้
+const COST={turn:.7,uturn:1.4,tile_bumps:1,tile_bridge:.5};
+// หาลำดับการปล่อยและเส้นทางพร้อมกัน สถานะ = ช่อง + ทิศหัวหุ่น + จุดที่ผ่านแล้ว
+function fastest(g,start){
+  const goal=targets(g),full=(1<<goal.length)-1,best=new Map(),queue=[];
+  const add=(i,h,mask,t,prev)=>{const key=(mask*N+i)*4+h;if(t<(best.has(key)?best.get(key):Infinity)){best.set(key,t);queue.push({i,h,mask,t,prev,key})}};
+  for(let h=0;h<4;h++)add(start,h,0,0,null);
+  while(queue.length){
+    let m=0;for(let k=1;k<queue.length;k++)if(queue[k].t<queue[m].t)m=k;
+    const s=queue[m];queue[m]=queue[queue.length-1];queue.pop();
+    if(s.t>best.get(s.key))continue;
+    if(s.mask==full&&(level!='mid'||s.i==start)){const path=[];for(let x=s;x;x=x.prev)path.unshift(x.i);return path}
+    for(let d=0;d<4;d++){
+      if(!canGo(g,s.i,d))continue;
+      const j=s.i+STEP[d],turn=(d-s.h+4)%4,k=goal.indexOf(j);
+      add(j,d,k<0?s.mask:s.mask|1<<k,s.t+1+(turn==2?COST.uturn:turn?COST.turn:0)+(COST[g[j].id]||0),s);
+    }
+  }
+  return null;
+}
+function follow(g,start){
+  const left=new Set(targets(g)),path=[start],states=new Set();
+  let i=start,h=0;
+  while(!states.has(i*4+h)){states.add(i*4+h);
+    const t=(routeMode=='left'?[3,0,1,2]:[1,0,3,2]).find(t=>canGo(g,i,(h+t)%4));
+    if(t==null)break;
+    h=(h+t)%4;i+=STEP[h];path.push(i);left.delete(i);
+    if(!left.size&&(level!='mid'||i==start))return path;
+  }
+  return null;
+}
+function route(g){
+  const start=g.findIndex(c=>c&&c.id=='start_tile');
+  if(start<0||!targets(g).length)return null;
+  return routeMode=='fast'||level=='mid'?fastest(g,start):follow(g,start);
+}
+const COLORS=['#e6007e','#0077ff','#ff6d00','#8e24aa','#00a152'];
+let legSel=-1; // -1 = ดูทุกช่วง
+// ระดับสูง: สีเส้นตามจุดปล่อยปลายทาง / ระดับกลางจุดปล่อยเป็นสีเขียวทั้งหมด จึงแยกสีตามลำดับ
+const legColor=(g,leg,n)=>level=='high'&&leg.drop!=null?D[g[leg.drop].id].color:COLORS[n%COLORS.length];
+// ตัดเส้นทางเป็นช่วง ๆ ตามลำดับที่ถึงจุดปล่อยถุง
+function splitLegs(g,path){
+  const legs=[],done=new Set();let from=0;
+  path.forEach((i,k)=>{if(g[i].id.startsWith('drop_')&&!done.has(i)){done.add(i);legs.push({path:path.slice(from,k+1),drop:i,label:'ไป'+D[g[i].id].name});from=k}});
+  if(from<path.length-1)legs.push({path:path.slice(from),label:'กลับ START'});
+  return legs;
+}
+function drawRoute(g,legs){
+  let lines='',marks='';
+  legs.forEach((leg,n)=>{
+    const color=legColor(g,leg,n),show=legSel<0||legSel==n,pale=color=='#ffe600',edge=pale?'#333':'#fff',ink=pale?'#14211d':'#fff';
+    // ตอนดูทุกช่วง แต่ละช่วงอยู่คนละเลน จะได้ไม่ทับกัน
+    const off=legSel<0?.07+n*.07:.13,width=legSel<0?.055:.09;
+    if(show)for(let k=1;k<leg.path.length;k++){
+      const a=leg.path[k-1],b=leg.path[k],dx=b%COLS-a%COLS,dy=(b/COLS|0)-(a/COLS|0);
+      const x=a%COLS+.5-dy*off,y=(a/COLS|0)+.5+dx*off,mx=x+dx*.5,my=y+dy*.5;
+      const line=`M${x} ${y}l${dx} ${dy}`,head=`M${mx+dx*.16} ${my+dy*.16}L${mx-dx*.1-dy*.13} ${my-dy*.1+dx*.13}L${mx-dx*.1+dy*.13} ${my-dy*.1-dx*.13}Z`;
+      lines+=`<path d="${line}" stroke="${edge}" stroke-width="${width+(legSel<0?.025:.08)}" stroke-linecap="round"/><path d="${line}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/><path d="${head}" fill="${color}" stroke="${edge}" stroke-width=".025"/>`;
+    }
+    if(leg.drop!=null)marks+=`<g opacity="${show?1:.45}"><circle cx="${leg.drop%COLS+.5}" cy="${(leg.drop/COLS|0)+.5}" r=".25" fill="${color}" stroke="${edge}" stroke-width=".05"/><text x="${leg.drop%COLS+.5}" y="${(leg.drop/COLS|0)+.62}" font-size=".34" font-weight="700" text-anchor="middle" fill="${ink}">${n+1}</text></g>`;
+  });
+  const box=document.createElement('div');box.id='route';
+  box.innerHTML=`<svg viewBox="0 0 ${COLS} ${ROWS}" preserveAspectRatio="none" width="100%" height="100%">${lines}${marks}</svg>`;
+  $('field').append(box);
+}
 function problems(g){
   const p=[],seen=reach(g),ids=g.map(c=>c&&c.id),count=id=>ids.filter(x=>x==id).length;
   if(ids.includes(null))p.push('ยังวางไม่เต็ม');
@@ -118,7 +195,7 @@ function problems(g){
   if(lost)p.push('มีช่องถูกปิดตาย '+lost+' ช่อง');
   if(blocked(g))p.push('สะพานหรือลูกระนาดเข้าออกไม่ถูกทาง');
   const miss=skipped(g);
-  if(miss)p.push('กฎมือขวาไปไม่ถึง '+miss+' แผ่น');
+  if(miss)p.push((routeMode=='left'?'กฎมือซ้าย':'กฎมือขวา')+'ไปไม่ถึง '+miss+' แผ่น');
   return p;
 }
 
@@ -137,7 +214,7 @@ const rnd=n=>Math.random()*n|0;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 
 function build(){
-  const left={...stock},tiles=[],take=id=>{if(!(left[id]>0))return false;left[id]--;tiles.push({id,rot:0,v:level=='mid'&&id=='drop_green'&&rnd(2)});return true};
+  const left={...stock},tiles=[],take=id=>{if(!(left[id]>0))return false;left[id]--;tiles.push({id,rot:0});return true};
   const need=(ok,what)=>{if(!ok)throw'สต๊อกไม่พอ: '+what};
   need(take('start_tile'),'START');
   if(level=='mid')for(let k=0;k<4;k++)need(take('drop_green'),'จุดปล่อยเขียว 4 แผ่น');
@@ -164,9 +241,9 @@ function generate(){
   for(let attempt=0;attempt<60;attempt++){
     const{tiles,bridge,borrowed}=build(),g=Array(N).fill(null),fixed=new Set();
     const put=(c,i)=>g[i]=orient(c,i);
-    const edge=[...g.keys()].filter(i=>border(i).some(Boolean)),start=edge[rnd(edge.length)];
-    put(tiles.shift(),start);fixed.add(start); // START สุ่มตำแหน่งรอบขอบสนาม
     if(bridge)for(const[i,open]of bridgeCells()){g[i]={id:'tile_bridge',rot:0,open};fixed.add(i)}
+    const open=[...g.keys()].filter(i=>!fixed.has(i)),start=startMode=='random'?open[rnd(open.length)]:N-COLS;
+    put(tiles.shift(),start);fixed.add(start);
     // สุ่มตำแหน่งจุดปล่อยก่อน (ไม่ให้ติดกัน) แล้วล็อกไว้ ให้แผ่นอื่นจัดตาม
     const spots=[],near=(a,b)=>Math.abs(a%COLS-b%COLS)+Math.abs((a/COLS|0)-(b/COLS|0))<2;
     for(const i of shuffle([...g.keys()].filter(i=>!fixed.has(i))))if(spots.length<4&&!spots.some(j=>near(i,j)))spots.push(i);
@@ -187,6 +264,14 @@ function generate(){
   throw'ยังจัดไม่ลงตัว ลองกดสุ่มอีกครั้ง หรือเพิ่มแผ่น 1 ขอบ/แผ่นเปิด';
 }
 
+// ลูกศรสองหัวบนสะพาน ชี้ไปด้านทางเข้าออกจริง (ตอนหักเลี้ยวจะเป็นเส้นโค้ง)
+function bridgeArrow(open,el){
+  const U=[[0,-1],[1,0],[0,1],[-1,0]],at=(d,r)=>[50+U[d][0]*r,50+U[d][1]*r];
+  const heads=open.map(d=>{const[x,y]=at(d,42),[bx,by]=at(d,24),[ux,uy]=U[d];return`<path d="M${x} ${y}L${bx-uy*13} ${by+ux*13}L${bx+uy*13} ${by-ux*13}Z" fill="#14211d"/>`}).join('');
+  const box=document.createElement('i');box.style.cssText='inset:0';
+  box.innerHTML=`<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M${at(open[0],26).join(' ')}Q50 50 ${at(open[1],26).join(' ')}" stroke="#14211d" stroke-width="8" fill="none"/>${heads}</svg>`;
+  el.append(box);
+}
 function tile(c,el){
   const w=walls(c);if(c.id=='tile_bridge')el.style.borderColor='#8a7452';
   el.style.borderWidth=w.map(x=>x?(el.classList.contains('pal')?'3px':'min(1vw,7px)'):'0').join(' ');
@@ -195,7 +280,7 @@ function tile(c,el){
   else if(c.id.startsWith('tile_cp'))add('dot');
   else if(c.id=='tile_black_hole')add('hole',c.rot%180?'transform:rotate(90deg)':'');
   else if(c.id=='tile_bumps')add('',`inset:8%;background:repeating-linear-gradient(${c.rot%180?0:90}deg,#c98a12 0 8%,transparent 8% 15.3%)`);
-  else if(c.id=='tile_bridge'){el.style.background='#c4c9c7';el.append({'13':'↔','02':'↕','01':'└','12':'┌','23':'┐','03':'┘'}[[...(c.open||[1,3])].sort().join('')])}
+  else if(c.id=='tile_bridge'){el.style.background='#c4c9c7';bridgeArrow(c.open||[1,3],el)}
   else if(c.id=='start_tile'){add('','inset:12%;background:#e0242f');const s=document.createElement('b');s.textContent='START';s.style.cssText='color:#fff;z-index:1;font-size:.8em';el.append(s)}
 }
 const remaining=id=>(stock[id]||0)-grid.filter(c=>c&&c.id==id).length;
@@ -206,6 +291,19 @@ function render(msg){
   $('pal').replaceChildren(...T.filter(t=>allowed(t.id)).map(t=>{const b=document.createElement('button'),v=document.createElement('span');v.className='cell pal';tile({id:t.id,rot:0},v);b.append(v,t.name+' '+remaining(t.id));b.className=pick==t.id?'on':'';b.disabled=remaining(t.id)<1;b.onclick=()=>{pick=pick==t.id?null:t.id;sel=null;render()};return b}));
   const p=problems(grid);
   $('status').textContent=msg||(grid.every(c=>!c)?'กดสุ่มสนาม หรือเลือกแผ่นด้านล่างมาวางเอง':p.length?'⚠️ '+p.join(', '):'✅ สนามผ่านการตรวจ');
+  routes();
+  let legs=[];
+  if(routeMode!='off'&&grid.some(Boolean)){
+    const path=route(grid);
+    if(path){
+      legs=splitLegs(grid,path);if(legSel>=legs.length)legSel=-1;
+      drawRoute(grid,legs);
+      const d=path.slice(1).map((j,k)=>j-path[k]),turns=d.filter((x,k)=>k&&x!=d[k-1]).length;
+      $('status').textContent+=' • วิ่ง '+d.length+' ช่อง เลี้ยว/กลับตัว '+turns+' ครั้ง';
+    }else $('status').textContent+=' • ยังลากเส้นทางจนจบไม่ได้';
+  }
+  tabs('legs',legs.length?[...legs.map((l,n)=>[n,(n+1)+'. '+l.label]),[-1,'ดูทุกช่วง']]:[],legSel,v=>{legSel=v;render()});
+  [...($('legs').children||[])].forEach((b,n)=>{if(n<legs.length)b.style.borderLeft='10px solid '+legColor(grid,legs[n],n)});
   $('rot').disabled=$('del').disabled=sel==null;
 }
 function tap(i){
@@ -220,6 +318,13 @@ function tabs(box,list,cur,set){
 function modes(){
   tabs('levels',[['mid','ระดับกลาง'],['high','ระดับสูง']],level,v=>{level=v;reset();load()});
   tabs('grades',[['p','ประถม'],['l','ม.ต้น'],['u','ม.ปลาย']],grade,v=>{grade=v;reset()});
+}
+function starts(){
+  tabs('starts',[['random','สุ่มจุด START'],['corner','START มุมซ้ายล่าง']],startMode,v=>{startMode=v;try{localStorage.setItem('TileStock_start',v)}catch(e){}starts()});
+}
+function routes(){
+  const mid=level=='mid';
+  tabs('routes',mid?[['off','ไม่แสดงเส้น'],['fast','ทางที่ไวที่สุด']]:[['off','ไม่แสดงเส้น'],['fast','ทางที่ไวที่สุด'],['left','กฎมือซ้าย'],['right','กฎมือขวา']],mid&&routeMode!='off'?'fast':routeMode,v=>{routeMode=v;legSel=-1;try{localStorage.setItem('TileStock_route',v)}catch(e){}render()});
 }
 function reset(){grid=Array(N).fill(null);sel=pick=null;modes();render()}
 function stockInputs(){
@@ -247,7 +352,7 @@ function save(){
     fetch(API_URL,{method:'POST',body:JSON.stringify({key,level,stocks:stock})}).then(r=>r.json()).then(r=>r.ok?ok(r.message):fail(Error(r.message))).catch(fail);
   }else try{localStorage.setItem('TileStock_'+level,JSON.stringify(stock));ok('บันทึกสต๊อกในเครื่องแล้ว')}catch(e){fail(e)}
 }
-$('rand').onclick=()=>{try{const{g,borrowed}=generate();grid=g;sel=pick=null;render(borrowed?'✅ สุ่มได้ แต่ต้องใช้แผ่นเปิดเกินสต๊อก '+borrowed+' แผ่น':'')}catch(e){render('⚠️ '+e)}};
+$('rand').onclick=()=>{try{const{g,borrowed}=generate();grid=g;sel=pick=null;legSel=-1;render(borrowed?'✅ สุ่มได้ แต่ต้องใช้แผ่นเปิดเกินสต๊อก '+borrowed+' แผ่น':'')}catch(e){render('⚠️ '+e)}};
 $('clear').onclick=reset;
 $('rot').onclick=()=>{const c=grid[sel];
   if(c&&c.id=='tile_bridge'){const S=['13','02','01','12','23','03'];grid[sel]={...c,open:[...S[(S.indexOf([...(c.open||[1,3])].sort().join(''))+1)%6]].map(Number)}}
@@ -256,7 +361,7 @@ $('del').onclick=()=>{grid[sel]=null;sel=null;render()};
 $('load').onclick=load;
 $('save').onclick=save;
 if(!gas()&&!API_URL){$('load').textContent='ดึงที่บันทึกไว้';$('save').textContent='บันทึกในเครื่อง';document.querySelector('summary').textContent='สต๊อก'}
-modes();load();
+modes();starts();load();
 </script>
 </body>
 </html>
