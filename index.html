@@ -90,10 +90,8 @@ const T=[
 const D=Object.fromEntries(T.map(t=>[t.id,t]));
 const $=id=>document.getElementById(id);
 let startMode='random';
-try{startMode=localStorage.getItem('TileStock_start')||startMode}catch(e){}
-let routeMode='left';
-try{routeMode=localStorage.getItem('TileStock_route')||routeMode}catch(e){}
-let level='high',grade='p',playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=1,raf=0,grid=Array(N).fill(null),sel=null,pick=null,stock={};
+let routeMode='off';
+let level='mid',grade='l',playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=1,raf=0,grid=Array(N).fill(null),sel=null,pick=null,stock={};
 
 const colors=()=>level=='mid'?['drop_green']:['drop_green','drop_red','drop_yellow','drop_blue'];
 const allowed=id=>!(id=='tile_bumps'&&grade=='p')&&!(id=='tile_bridge'&&grade!='u')&&!(id.startsWith('drop_')&&level=='mid'&&id!='drop_green');
@@ -131,7 +129,7 @@ function blocked(g){
 function rightHand(g){
   let i=g.findIndex(c=>c&&c.id=='start_tile'),h=0;const seen=new Set(i<0?[]:[i]),states=new Set();
   while(i>=0&&!states.has(i*4+h)){states.add(i*4+h);
-    for(const t of(routeMode=='left'?[3,0,1,2]:[1,0,3,2])){const d=(h+t)%4,j=i+[-COLS,1,COLS,-1][d];
+    for(const t of(routeMode=='right'?[1,0,3,2]:[3,0,1,2])){const d=(h+t)%4,j=i+[-COLS,1,COLS,-1][d];
       if(border(i)[d]||walls(g[i])[d]||!g[j]||g[j].id=='tile_black_hole'||walls(g[j])[(d+2)%4])continue;
       i=j;h=d;seen.add(i);break}}
   return seen;
@@ -333,7 +331,7 @@ function problems(g){
   if(lost)p.push('มีช่องถูกปิดตาย '+lost+' ช่อง');
   if(blocked(g))p.push('สะพานหรือลูกระนาดเข้าออกไม่ถูกทาง');
   const miss=skipped(g);
-  if(miss)p.push((routeMode=='left'?'กฎมือซ้าย':'กฎมือขวา')+'ไปไม่ถึง '+miss+' แผ่น');
+  if(miss)p.push((routeMode=='right'?'กฎมือขวา':'กฎมือซ้าย')+'ไปไม่ถึง '+miss+' แผ่น');
   return p;
 }
 
@@ -464,8 +462,8 @@ function tabs(box,list,cur,set){
   $(box).replaceChildren(...list.map(([v,label])=>{const b=document.createElement('button');b.textContent=label;b.className=v==cur?'on':'';b.onclick=()=>set(v);return b}));
 }
 function modes(){
-  tabs('levels',[['mid','ระดับกลาง'],['high','ระดับสูง']],level,v=>{level=v;reset();load()});
-  tabs('grades',[['p','ประถม'],['l','ม.ต้น'],['u','ม.ปลาย']],grade,v=>{grade=v;reset()});
+  tabs('levels',[['mid','ระดับกลาง'],['high','ระดับสูง']],level,v=>{level=v;load();preset()});
+  tabs('grades',[['p','ประถม'],['l','ม.ต้น'],['u','ม.ปลาย']],grade,v=>{grade=v;preset()});
 }
 function starts(){
   tabs('starts',[['random','สุ่มจุด START'],['corner','START มุมซ้ายล่าง']],startMode,v=>{startMode=v;try{localStorage.setItem('TileStock_start',v)}catch(e){}starts()});
@@ -473,6 +471,23 @@ function starts(){
 function routes(){
   tabs('routes',[['off','ไม่แสดงเส้น'],...(level=='mid'?[['fast','ทางที่ไวที่สุด']]:[['left','กด A (ชิดซ้าย)'],['right','กด B (ชิดขวา)']])],routeMode,v=>{routeMode=v;legSel=-1;fresh=true;try{localStorage.setItem('TileStock_route',v)}catch(e){}render()});
 }
+// ตัวอักษร = ด้านที่มีเส้นดำ (T บน R ขวา B ล่าง L ซ้าย), c=CP, g/b/y/r=จุดปล่อย, s=START, H=หลุมดำ, X=ลูกระนาด, ==สะพาน
+const PRESET={
+  p:'TL T TR cT T T yTBL TR|RL T RB H90 TRBL . . R|RL . . . . . cTL R|sRBL gRBL bTBL B TB B TRBL rRBL',
+  l:'TL T TR cT T T yTBL TR|RL T RB . TRBL . X R|RL . . . H0 . cTL R|sRBL gRBL bTBL B TB B TRBL rRBL',
+  u:'TL T TR cT T T yTBL TR|RL T RB . H0 . X R|RL . = = = . cTL R|sRBL gRBL bTBL B TB B TRBL rRBL'
+};
+function cell(k){
+  if(k=='X')return{id:'tile_bumps',rot:0};
+  if(k=='=')return{id:'tile_bridge',rot:0,open:[1,3]};
+  if(k[0]=='H')return{id:'tile_black_hole',rot:+k.slice(1)};
+  const kind=/^[cgbyrs]/.test(k)?k[0]:'',side=kind?k.slice(1):k;
+  const want=[...'TRBL'].map(x=>side.includes(x)?1:0).join('');
+  const drop={g:'green',b:'blue',y:'yellow',r:'red'}[kind];
+  const list=kind=='s'?[D.start_tile]:drop?[D['drop_'+(level=='mid'?'green':drop)]]:T.filter(t=>kind=='c'?t.id.startsWith('tile_cp'):/edge|corner|parallel|box|plain/.test(t.id));
+  for(const t of list)for(const rot of[0,90,180,270])if(walls({id:t.id,rot}).join('')==want)return{id:t.id,rot};
+}
+function preset(){grid=PRESET[grade].split(/[ |]/).map(cell);sel=pick=null;legSel=-1;modes();render()}
 function reset(){grid=Array(N).fill(null);sel=pick=null;modes();render()}
 const cloud=()=>!!(gas()||API_URL);
 function keep(){if(!cloud())try{localStorage.setItem('TileStock_'+level,JSON.stringify(stock))}catch(e){}}
@@ -643,8 +658,8 @@ const V3=(()=>{
 })();
 </script>
 <script>
-if(!V3)show(false);
-modes();starts();load();
+show(false);
+starts();load();preset();
 </script>
 </body>
 </html>
