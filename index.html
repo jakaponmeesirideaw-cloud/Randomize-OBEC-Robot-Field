@@ -164,16 +164,23 @@ function generate(){
   for(let attempt=0;attempt<60;attempt++){
     const{tiles,bridge,borrowed}=build(),g=Array(N).fill(null),fixed=new Set();
     const put=(c,i)=>g[i]=orient(c,i);
-    put(tiles.shift(),N-COLS);fixed.add(N-COLS); // START มุมล่างซ้าย
+    const edge=[...g.keys()].filter(i=>border(i).some(Boolean)),start=edge[rnd(edge.length)];
+    put(tiles.shift(),start);fixed.add(start); // START สุ่มตำแหน่งรอบขอบสนาม
     if(bridge)for(const[i,open]of bridgeCells()){g[i]={id:'tile_bridge',rot:0,open};fixed.add(i)}
-    const free=[...g.keys()].filter(i=>!fixed.has(i));
-    shuffle(tiles).forEach((c,k)=>put(c,free[k]));
+    // สุ่มตำแหน่งจุดปล่อยก่อน (ไม่ให้ติดกัน) แล้วล็อกไว้ ให้แผ่นอื่นจัดตาม
+    const spots=[],near=(a,b)=>Math.abs(a%COLS-b%COLS)+Math.abs((a/COLS|0)-(b/COLS|0))<2;
+    for(const i of shuffle([...g.keys()].filter(i=>!fixed.has(i))))if(spots.length<4&&!spots.some(j=>near(i,j)))spots.push(i);
+    const isDrop=c=>c.id.startsWith('drop_');
+    shuffle(tiles.filter(isDrop)).forEach((c,k)=>{put(c,spots[k]);fixed.add(spots[k])});
+    const free=[...g.keys()].filter(i=>!fixed.has(i)),turn=free.concat(spots,start);
+    shuffle(tiles.filter(c=>!isDrop(c))).forEach((c,k)=>put(c,free[k]));
     let best=cost(g);
     for(let n=0;n<4000&&best;n++){
       const i=free[rnd(free.length)],j=free[rnd(free.length)],a=g[i],b=g[j];
-      if(Math.random()<.3)g[i]={...a,rot:(a.rot+90)%360};else{put(b,i);put(a,j)}
+      const spin=Math.random()<.3,k=spin?turn[rnd(turn.length)]:i,old=g[k];
+      if(spin)g[k]={...old,rot:(old.rot+90)%360};else{put(b,i);put(a,j)}
       const now=cost(g);
-      if(now<=best)best=now;else{g[i]=a;g[j]=b}
+      if(now<=best)best=now;else if(spin)g[k]=old;else{g[i]=a;g[j]=b}
     }
     if(!best&&!problems(g).length)return{g,borrowed};
   }
