@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จัดสนามหุ่นยนต์กู้ภัย สพฐ.</title>
+<style>
+:root{--mat:#2f5d50;--ink:#14211d;--paper:#fff;--soft:#eef2f0;--line:#c9d3cf;--go:#f2b705}
+*{box-sizing:border-box;font-family:Sarabun,system-ui,sans-serif}
+body{margin:0;background:var(--soft);color:var(--ink);padding:12px}
+main{max-width:900px;margin:auto}
+h1{font-size:20px;margin:0 0 10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button,select{font-size:14px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.main{background:var(--go);border-color:var(--go);font-weight:700;font-size:16px;flex:1}
+button:disabled{opacity:.35}
+#field{display:grid;background:var(--mat);border:8px solid var(--mat);border-radius:6px;gap:1px}
+.cell{aspect-ratio:1;background:var(--paper);position:relative;border:0 solid #14110f;padding:0;border-radius:0;overflow:hidden;display:grid;place-items:center;font-size:clamp(8px,2vw,13px);font-weight:700}
+#field .cell{width:100%;min-width:0}
+.cell.sel{outline:3px solid var(--go);outline-offset:-3px;z-index:1}
+.cell i{position:absolute;display:block}
+.dot{width:18%;height:18%;border-radius:50%;background:#ffd500}
+.hole{width:66%;height:100%;background:#211a18}
+#status{font-size:14px;min-height:20px}
+#pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+#pal button{padding:4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#pal .cell{width:44px;border-color:#14110f;outline:1px solid var(--line)}
+details{margin-top:10px}
+.hint{font-size:12px;color:#4a5c56;margin:4px 0 8px}
+</style>
+</head>
+<body>
+<main>
+<h1>จัดสนามหุ่นยนต์กู้ภัย สพฐ.</h1>
+<div class="row" id="levels"></div>
+<div class="row" id="grades"></div>
+<div class="row"><button class="main" id="rand">สุ่มสนาม</button><button id="clear">ล้าง</button></div>
+<div id="field"></div>
+<div id="status" class="row" aria-live="polite"></div>
+<div class="row"><button id="rot" disabled>หมุน 90°</button><button id="del" disabled>ลบแผ่น</button><span>แตะแผ่น แล้วแตะอีกช่องเพื่อสลับที่</span></div>
+<div id="pal"></div>
+<details>
+<summary>จัดการสต๊อกแผ่นสนาม</summary>
+<p class="hint">สต๊อกจะถูกบันทึกไว้ในเบราว์เซอร์เครื่องนี้ หากต้องการให้ทีมใช้สต๊อกชุดเดียวกัน ให้กด “คัดลอกลิงก์พร้อมสต๊อก” แล้วส่งลิงก์นั้นให้คนอื่นเปิด</p>
+<div class="row">
+<button id="save">บันทึกสต๊อกไว้ในเครื่อง</button>
+<button id="share">คัดลอกลิงก์พร้อมสต๊อก</button>
+<button id="resetStock">คืนค่าเริ่มต้น</button>
+</div>
+<div id="stock"></div>
+</details>
+</main>
+<script>
+const COLS=8,ROWS=4,N=32;
+// ขอบดำ [บน,ขวา,ล่าง,ซ้าย] — ตัวเลขสุดท้ายก่อนสีคือจำนวนสต๊อกเริ่มต้น
+const T=[
+['start_tile','START','1011',1],['drop_green','จุดปล่อยเขียว','1011',1,'#149b50'],['drop_red','จุดปล่อยแดง','1011',1,'#e0242f'],
+['drop_yellow','จุดปล่อยเหลือง','1011',1,'#ffe600'],['drop_blue','จุดปล่อยน้ำเงิน','1011',1,'#33308a'],
+['tile_cp_1','CP เปล่า','0000',1],['tile_cp_2','CP 1 ขอบ','0010',1],['tile_cp_3','CP มุม','0011',1],['tile_cp_4','CP ขนาน','1010',1],
+['tile_1_edge','1 ขอบ','0010',8],['tile_corner_l','มุม L','0011',4],['tile_parallel','ขนาน','1010',3],['tile_box','4 ขอบ','1111',2],
+['tile_plain','เปิด','0000',7],['tile_bumps','ลูกระนาด','0000',1],['tile_black_hole','หลุมดำ','0000',1],['tile_bridge','สะพาน','1010',3]
+].map(([id,name,w,def,color])=>({id,name,w:[...w].map(Number),def,color}));
+const D=Object.fromEntries(T.map(t=>[t.id,t]));
+const $=id=>document.getElementById(id);
+const STORE_KEY='obec_field_stock_v1_';
+let level='high',grade='p',grid=Array(N).fill(null),sel=null,pick=null,stock={};
+
+const readStore=lv=>{try{return JSON.parse(localStorage.getItem(STORE_KEY+lv)||'null')}catch{return null}};
+const writeStore=(lv,obj)=>{try{localStorage.setItem(STORE_KEY+lv,JSON.stringify(obj));return true}catch{return false}};
+const clearStore=lv=>{try{localStorage.removeItem(STORE_KEY+lv)}catch{}};
+
+const colors=()=>level=='mid'?['drop_green']:['drop_green','drop_red','drop_yellow','drop_blue'];
+const allowed=id=>!(id=='tile_bumps'&&grade=='p')&&!(id=='tile_bridge'&&grade!='u')&&!(id.startsWith('drop_')&&level=='mid'&&id!='drop_green');
+function defaults(){T.forEach(t=>stock[t.id]=t.def);if(level=='mid')T.forEach(t=>{if(t.color)stock[t.id]=t.id=='drop_green'?4:0})}
+
+// แผ่นปล่อยถุงระดับกลางมี 2 ลาย: v=1 คือมีขอบเดียว
+function walls(c){if(c.id=='tile_bridge')return[0,1,2,3].map(d=>(c.open||[1,3]).includes(d)?0:1);const b=c.v?[0,0,0,1]:D[c.id].w,r=c.rot/90,w=[];for(let i=0;i<4;i++)w[(i+r)%4]=b[i];return w}
+const border=i=>[i<COLS,i%COLS==COLS-1,i>=N-COLS,i%COLS==0];
+const gaps=(c,i)=>c.id=='tile_bridge'?0:border(i).filter((b,d)=>b&&!walls(c)[d]).length;
+function orient(c,i){const o=[0,90,180,270].map(rot=>({...c,rot})).sort(()=>Math.random()-.5);return o.sort((a,b)=>gaps(a,i)-gaps(b,i))[0]}
+
+// เส้นดำฝั่งใดฝั่งหนึ่งก็กั้นทางระหว่างสองช่องแล้ว
+function reach(g){
+  const s=g.findIndex(c=>c&&c.id=='start_tile'),seen=new Set(s<0?[]:[s]),q=[...seen];
+  while(q.length){const i=q.pop(),w=walls(g[i]);
+    [-COLS,1,COLS,-1].forEach((step,d)=>{const j=i+step;
+      if(border(i)[d]||w[d]||!g[j]||seen.has(j)||g[j].id=='tile_black_hole'||walls(g[j])[(d+2)%4])return;
+      seen.add(j);q.push(j)})}
+  return seen;
+}
+// ทุกช่อง (ยกเว้นบล็อกตันกับหลุมดำ) ต้องเดินถึง และต้องขึ้น-ลงสะพาน/ข้ามลูกระนาดได้จริงทั้งสองด้าน
+const sealed=(g,seen)=>g.filter((c,i)=>c&&c.id!='tile_box'&&c.id!='tile_black_hole'&&!seen.has(i)).length;
+function blocked(g){
+  let n=0;
+  g.forEach((c,i)=>{
+    if(!c||(c.id!='tile_bridge'&&c.id!='tile_bumps'))return;
+    const dirs=c.id=='tile_bridge'?(c.open||[1,3]):(c.rot%180?[0,2]:[1,3]);
+    if(c.id=='tile_bumps')[0,1,2,3].filter(d=>!dirs.includes(d)).forEach(d=>{const x=g[i+[-COLS,1,COLS,-1][d]];
+      if(!border(i)[d]&&x&&x.id!='tile_black_hole'&&!walls(x)[(d+2)%4])n++});
+    dirs.forEach(d=>{const x=g[i+[-COLS,1,COLS,-1][d]];
+      if(border(i)[d]||!x||x.id=='tile_black_hole'||(c.id=='tile_bumps'&&x.id=='tile_bridge')||walls(x)[(d+2)%4])n++});
+  });
+  return n;
+}
+// จำลองหุ่นเดินตามกฎมือขวา: ลองเลี้ยวขวา ตรง ซ้าย กลับหลัง ตามลำดับ คืนช่องที่เดินผ่าน
+function rightHand(g){
+  let i=g.findIndex(c=>c&&c.id=='start_tile'),h=0;const seen=new Set(i<0?[]:[i]),states=new Set();
+  while(i>=0&&!states.has(i*4+h)){states.add(i*4+h);
+    for(const t of[1,0,3,2]){const d=(h+t)%4,j=i+[-COLS,1,COLS,-1][d];
+      if(border(i)[d]||walls(g[i])[d]||!g[j]||g[j].id=='tile_black_hole'||walls(g[j])[(d+2)%4])continue;
+      i=j;h=d;seen.add(i);break}}
+  return seen;
+}
+const skipped=g=>{const seen=rightHand(g);return g.filter((c,i)=>c&&/drop|cp|bumps|bridge/.test(c.id)&&!seen.has(i)).length};
+function problems(g){
+  const p=[],seen=reach(g),ids=g.map(c=>c&&c.id),count=id=>ids.filter(x=>x==id).length;
+  if(ids.includes(null))p.push('ยังวางไม่เต็ม');
+  if(count('start_tile')!=1)p.push('ต้องมี START 1 แผ่น');
+  const drops=ids.filter(x=>x&&x.startsWith('drop_')).length;
+  if(drops!=4||colors().some(x=>!count(x)))p.push('จุดปล่อยถุงต้องมี 4 แผ่น'+(level=='high'?' ครบ 4 สี':''));
+  if(ids.filter(x=>x&&x.startsWith('tile_cp')).length!=2)p.push('Check Point ต้องมี 2 แผ่น');
+  if(!count('tile_black_hole'))p.push('ไม่มีหลุมดำ');
+  if(grade!='p'&&!count('tile_bumps'))p.push('ไม่มีลูกระนาด');
+  if(grade=='u'&&!count('tile_bridge'))p.push('ไม่มีสะพาน');
+  if(ids.some(x=>x&&!allowed(x)))p.push('มีแผ่นที่ระดับนี้ไม่ใช้');
+  if(g.some((c,i)=>c&&gaps(c,i)))p.push('ขอบสนามยังมีเส้นดำไม่ครบ');
+  const lost=sealed(g,seen);
+  if(lost)p.push('มีช่องถูกปิดตาย '+lost+' ช่อง');
+  if(blocked(g))p.push('สะพานหรือลูกระนาดเข้าออกไม่ถูกทาง');
+  const miss=skipped(g);
+  if(miss)p.push('กฎมือขวาไปไม่ถึง '+miss+' แผ่น');
+  return p;
+}
+
+function cost(g){
+  const seen=reach(g);let n=(sealed(g,seen)+blocked(g)+skipped(g))*5;
+  g.forEach((c,i)=>{
+    n+=gaps(c,i)*10;
+    if(c.id.startsWith('drop_')){ // ไม่ให้จุดปล่อยติดกัน
+      if(i%COLS<7&&g[i+1].id.startsWith('drop_'))n+=2;
+      if(g[i+COLS]&&g[i+COLS].id.startsWith('drop_'))n+=2;
+    }
+  });
+  return n;
+}
+const rnd=n=>Math.random()*n|0;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function build(){
+  const left={...stock},tiles=[],take=id=>{if(!(left[id]>0))return false;left[id]--;tiles.push({id,rot:0,v:level=='mid'&&id=='drop_green'&&rnd(2)});return true};
+  const need=(ok,what)=>{if(!ok)throw'สต๊อกไม่พอ: '+what};
+  need(take('start_tile'),'START');
+  if(level=='mid')for(let k=0;k<4;k++)need(take('drop_green'),'จุดปล่อยเขียว 4 แผ่น');
+  else colors().forEach(id=>need(take(id),D[id].name));
+  const cps=shuffle(T.filter(t=>t.id.startsWith('tile_cp')).flatMap(t=>Array(stock[t.id]||0).fill(t.id)));
+  need(cps.length>1,'Check Point 2 แผ่น');take(cps[0]);take(cps[1]);
+  need(take('tile_black_hole'),'หลุมดำ');
+  if(grade!='p')need(take('tile_bumps'),'ลูกระนาด');
+  const bridge=grade=='u';
+  if(bridge)need(left.tile_bridge>=3,'สะพาน 3 แผ่น');
+  const pool=shuffle(T.filter(t=>/edge|corner|parallel|box|plain/.test(t.id)).flatMap(t=>Array(left[t.id]||0).fill(t.id)));
+  let borrowed=0;
+  while(tiles.length<N-(bridge?3:0)){const id=pool.pop();if(id)tiles.push({id,rot:0});else{tiles.push({id:'tile_plain',rot:0});borrowed++}}
+  return{tiles,bridge,borrowed};
+}
+// สะพาน 3 ช่อง: ตรง หรือหักมุม (ช่องกลางเป็นมุม) ปลายทั้งสองต้องมีช่องให้ขึ้นลง
+function bridgeCells(){
+  if(!rnd(3)){const a=COLS*(1+rnd(2))+1+rnd(4);return[0,1,2].map(k=>[a+k,[1,3]])}
+  const r=1+rnd(2),v=r==1?1:-1,h=rnd(2)?1:-1,c=h==1?1+rnd(5):2+rnd(5),m=r*COLS+c;
+  const H=h==1?1:3,V=v==1?2:0;
+  return[[m,[H,V]],[m+h,[H,(H+2)%4]],[m+v*COLS,[V,(V+2)%4]]];
+}
+function generate(){
+  for(let attempt=0;attempt<60;attempt++){
+    const{tiles,bridge,borrowed}=build(),g=Array(N).fill(null),fixed=new Set();
+    const put=(c,i)=>g[i]=orient(c,i);
+    put(tiles.shift(),N-COLS);fixed.add(N-COLS); // START มุมล่างซ้าย
+    if(bridge)for(const[i,open]of bridgeCells()){g[i]={id:'tile_bridge',rot:0,open};fixed.add(i)}
+    const free=[...g.keys()].filter(i=>!fixed.has(i));
+    shuffle(tiles).forEach((c,k)=>put(c,free[k]));
+    let best=cost(g);
+    for(let n=0;n<4000&&best;n++){
+      const i=free[rnd(free.length)],j=free[rnd(free.length)],a=g[i],b=g[j];
+      if(Math.random()<.3)g[i]={...a,rot:(a.rot+90)%360};else{put(b,i);put(a,j)}
+      const now=cost(g);
+      if(now<=best)best=now;else{g[i]=a;g[j]=b}
+    }
+    if(!best&&!problems(g).length)return{g,borrowed};
+  }
+  throw'ยังจัดไม่ลงตัว ลองกดสุ่มอีกครั้ง หรือเพิ่มแผ่น 1 ขอบ/แผ่นเปิด';
+}
+
+function tile(c,el){
+  const w=walls(c);if(c.id=='tile_bridge')el.style.borderColor='#8a7452';
+  el.style.borderWidth=w.map(x=>x?(el.classList.contains('pal')?'3px':'min(1vw,7px)'):'0').join(' ');
+  const t=D[c.id],add=(cls,css)=>{const e=document.createElement('i');e.className=cls||'';e.style.cssText=css||'';el.append(e)};
+  if(t.color)add('',['top:0;left:0;width:100%;height:50%','top:0;right:0;width:50%;height:100%','bottom:0;left:0;width:100%;height:50%','top:0;left:0;width:50%;height:100%'][(3+c.rot/90)%4]+';background:'+t.color);
+  else if(c.id.startsWith('tile_cp'))add('dot');
+  else if(c.id=='tile_black_hole')add('hole',c.rot%180?'transform:rotate(90deg)':'');
+  else if(c.id=='tile_bumps')add('',`inset:8%;background:repeating-linear-gradient(${c.rot%180?0:90}deg,#c98a12 0 8%,transparent 8% 15.3%)`);
+  else if(c.id=='tile_bridge'){el.style.background='#c4c9c7';el.append({'13':'↔','02':'↕','01':'└','12':'┌','23':'┐','03':'┘'}[[...(c.open||[1,3])].sort().join('')])}
+  else if(c.id=='start_tile'){add('','inset:12%;background:#e0242f');const s=document.createElement('b');s.textContent='START';s.style.cssText='color:#fff;z-index:1;font-size:.8em';el.append(s)}
+}
+const remaining=id=>(stock[id]||0)-grid.filter(c=>c&&c.id==id).length;
+
+function render(msg){
+  $('field').style.gridTemplateColumns=`repeat(${COLS},minmax(0,1fr))`;
+  $('field').replaceChildren(...grid.map((c,i)=>{const b=document.createElement('button');b.className='cell'+(sel==i?' sel':'');b.setAttribute('aria-label','ช่อง '+(i+1)+' '+(c?D[c.id].name:'ว่าง'));if(c)tile(c,b);b.onclick=()=>tap(i);return b}));
+  $('pal').replaceChildren(...T.filter(t=>allowed(t.id)).map(t=>{const b=document.createElement('button'),v=document.createElement('span');v.className='cell pal';tile({id:t.id,rot:0},v);b.append(v,t.name+' '+remaining(t.id));b.className=pick==t.id?'on':'';b.disabled=remaining(t.id)<1;b.onclick=()=>{pick=pick==t.id?null:t.id;sel=null;render()};return b}));
+  const p=problems(grid);
+  $('status').textContent=msg||(grid.every(c=>!c)?'กดสุ่มสนาม หรือเลือกแผ่นด้านล่างมาวางเอง':p.length?'⚠️ '+p.join(', '):'✅ สนามผ่านการตรวจ');
+  $('rot').disabled=$('del').disabled=sel==null;
+}
+function tap(i){
+  if(pick){if(remaining(pick)>0)grid[i]={id:pick,rot:0};if(remaining(pick)<1)pick=null}
+  else if(sel==null){if(grid[i])sel=i}
+  else{ifsel!=i,grid[sel]]=[grid[sel],grid[i]];sel=null}
+  render();
+}
+function tabs(box,list,cur,set){
+  $(box).replaceChildren(...list.map(([v,label])=>{const b=document.createElement('button');b.textContent=label;b.className=v==cur?'on':'';b.onclick=()=>set(v);return b}));
+}
+function modes(){
+  tabs('levels',[['mid','ระดับกลาง'],['high','ระดับสูง']],level,v=>{level=v;grid=Array(N).fill(null);sel=pick=null;modes();load()});
+  tabs('grades',[['p','ประถม'],['l','ม.ต้น'],['u','ม.ปลาย']],grade,v=>{grade=v;reset()});
+}
+function reset(){grid=Array(N).fill(null);sel=pick=null;modes();render()}
+function stockInputs(){
+  $('stock').replaceChildren(...T.map(t=>{const l=document.createElement('label'),n=document.createElement('input');l.className='row';n.type='number';n.min=0;n.value=stock[t.id];n.style.width='64px';n.onchange=()=>{stock[t.id]=Math.max(0,+n.value||0);n.value=stock[t.id];if(pick&&remaining(pick)<1)pick=null;writeStore(level,stock);render()};l.append(n,t.name);return l}));
+}
+function load(){
+  defaults();
+  const saved=readStore(level);
+  if(saved&&typeof saved=='object')T.forEach(t=>{if(saved[t.id]!==undefined)stock[t.id]=Math.max(0,+saved[t.id]||0)});
+  stockInputs();render();
+}
+function applyLink(){
+  const h=location.hash.slice(1);
+  if(!h)return false;
+  const[lv,gr,nums]=h.split(':');
+  if(!['mid','high'].includes(lv)||!['p','l','u'].includes(gr)||!nums)return false;
+  const vals=nums.split(',');
+  if(vals.length!=T.length)return false;
+  level=lv;grade=gr;defaults();
+  T.forEach((t,i)=>stock[t.id]=Math.max(0,parseInt(vals[i],10)||0));
+  writeStore(level,stock);
+  if(location.protocol.startsWith('http')){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
+  stockInputs();modes();render('✅ โหลดระดับและสต๊อกจากลิงก์แล้ว');
+  return true;
+}
+function shareLink(){
+  const url=location.href.split('#')[0]+'#'+[level,grade,T.map(t=>stock[t.id]||0).join(',')].join(':');
+  const fallback=()=>prompt('คัดลอกลิงก์นี้ส่งให้ทีมได้เลย:',url);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(()=>render('✅ คัดลอกลิงก์พร้อมสต๊อกแล้ว')).catch(fallback);
+  else fallback();
+}
+$('rand').onclick=()=>{try{const{g,borrowed}=generate();grid=g;sel=pick=null;render(borrowed?'✅ สุ่มได้ แต่ต้องใช้แผ่นเปิดเกินสต๊อก '+borrowed+' แผ่น':'')}catch(e){render('⚠️ '+e)}};
+$('clear').onclick=reset;
+$('rot').onclick=()=>{const c=grid[sel];
+  if(c&&c.id=='tile_bridge'){const S=['13','02','01','12','23','03'];grid[sel]={...c,open:[...S[(S.indexOf([...(c.open||[1,3])].sort().join(''))+1)%6]].map(Number)}}
+  else if(c)grid[sel]={...c,rot:(c.rot+90)%360};render()};
+$('del').onclick=()=>{grid[sel]=null;sel=null;render()};
+$('save').onclick=()=>{const ok=writeStore(level,stock);render(ok?'✅ บันทึกสต๊อกไว้ในเครื่องนี้แล้ว':'⚠️ เบราว์เซอร์ไม่อนุญาตให้บันทึกข้อมูลถาวร')};
+$('share').onclick=shareLink;
+$('resetStock').onclick=()=>{clearStore(level);load();render('คืนค่าสต๊อกเริ่มต้นแล้ว')};
+if(!applyLink()){modes();load()}
+</script>
+</body>
+</html>
