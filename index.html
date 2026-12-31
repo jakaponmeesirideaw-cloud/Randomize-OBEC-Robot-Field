@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>จัดสนามหุ่นยนต์กู้ภัย สพฐ.</title>
 <style>
-:root{--mat:#2f5d50;--ink:#14211d;--paper:#fff;--soft:#eef2f0;--line:#c9d3cf;--go:#f2b705}
+:root{--mat:#79c9a6;--ink:#14211d;--paper:#fff;--soft:#eef2f0;--line:#c9d3cf;--go:#f2b705}
 *{touch-action:manipulation;box-sizing:border-box;font-family:Sarabun,system-ui,sans-serif}
 body{margin:0;background:var(--soft);color:var(--ink);padding:12px}
 main{max-width:900px;margin:auto}
@@ -23,6 +23,7 @@ button:disabled{opacity:.35}
 .dot{width:18%;height:18%;border-radius:50%;background:#ffd500}
 .hole{width:66%;height:100%;background:#211a18}
 #field{position:relative}
+#route svg{overflow:visible}
 #route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #status{font-size:14px;min-height:20px}
 #pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
@@ -49,55 +50,131 @@ summary{font-weight:700;padding:10px 0;cursor:pointer}
 .step input{width:44px;text-align:center;font-size:18px;border:1px solid var(--line);border-radius:8px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Liquid Glass */
+:root{color-scheme:light dark;--ink:#1d1d1f;--paper:rgba(255,255,255,.5);--soft:#e9edf5;--line:rgba(255,255,255,.75);--edge:rgba(20,30,60,.08);--blue:#0071e3;
+ --glass:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.34));--shine:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.35);--drop:0 8px 28px rgba(30,45,90,.12);--sky:linear-gradient(#f7f9fd,#dfe5f0)}
+@media (prefers-color-scheme:dark){:root{--ink:#f5f5f7;--paper:rgba(255,255,255,.08);--soft:#07080c;--line:rgba(255,255,255,.14);--edge:rgba(0,0,0,.4);--blue:#0a84ff;
+ --glass:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05));--shine:inset 0 1px 0 rgba(255,255,255,.22);--drop:0 10px 32px rgba(0,0,0,.45);--sky:linear-gradient(#2a2f3b,#111319)}}
+*{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Sarabun,system-ui,sans-serif}
+body{min-height:100vh;padding:20px 14px 40px;-webkit-font-smoothing:antialiased;background:radial-gradient(60% 40% at 8% 4%,rgba(90,170,255,.38),transparent 70%),radial-gradient(50% 35% at 95% 18%,rgba(175,130,255,.3),transparent 70%),radial-gradient(60% 40% at 40% 100%,rgba(80,220,200,.24),transparent 70%);background-color:var(--soft);background-attachment:fixed}
+h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:4px 4px 16px}
+.opts,#player,details{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shine),var(--drop);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+.opts{border-radius:26px;padding:16px;gap:10px 14px}
+#player{border-radius:28px;padding:10px 14px;gap:10px}
+details{border-radius:22px;padding:4px 16px}
+button,select{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shine),0 2px 8px var(--edge);border-radius:999px;padding:10px 18px;font-weight:500}
+button.on{background:var(--blue);border-color:transparent;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px rgba(0,113,227,.35)}
+button.main,#rand{background:linear-gradient(180deg,#2b93ff,#0068d6);color:#fff;border:1px solid rgba(255,255,255,.35);padding:16px;font-size:17px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 26px rgba(0,104,214,.38)}
+#rand:active{transform:scale(.98);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px rgba(0,104,214,.3)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#play{background:var(--ink);color:var(--soft);border-color:transparent}
+input[type=range]{accent-color:var(--blue)}
+#volt{font-variant-numeric:tabular-nums;font-weight:600}
+#v3{background:var(--sky);border-radius:30px;border:1px solid var(--line);box-shadow:var(--drop)}
+#score{left:14px;top:14px;background:rgba(20,22,30,.55);border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);padding:8px 16px}
+#field{border-radius:20px;box-shadow:var(--drop)}
+#field .cell{box-shadow:none;background:#fff;color:#1d1d1f;border-radius:0;padding:0}
+.card,#pal button{background:var(--glass);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shine),0 2px 8px var(--edge)}
+.step input{background:var(--paper);color:var(--ink);border-radius:999px}
+#status{padding:0 6px}
+button[style*=border-left]{border-radius:16px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#v3.full{position:fixed;inset:0;z-index:99;border-radius:0;margin:0;max-width:none}
+#v3.full #score{top:calc(10px + env(safe-area-inset-top,0px))}
+#v3.full #cmd{top:calc(62px + env(safe-area-inset-top,0px))}
+#inobox details{-webkit-backdrop-filter:none;backdrop-filter:none}
+#cmd{position:absolute;left:14px;top:62px;padding:4px 12px;border-radius:6px;background:#14211dd9;color:#fff;font:bold 18px monospace;pointer-events:none}
+#vbar{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+#v3.full #vbar{left:10px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
+#v3.full #vbar button{pointer-events:auto}
+#v3.full #vbar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+#vbar button[hidden]{display:none}
+main{display:flex;flex-direction:column}h1{order:0}
+#left,#right{display:contents}
+#cfg .opts{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 0 12px}
+#say{flex-basis:100%;height:1.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#volt{min-width:12em}#sens{min-width:13em}
+button,summary{min-height:44px}#field .cell,.card .cell,#pal .cell{min-height:0}
+@media(min-width:900px) and (orientation:landscape){
+ main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 16px;max-width:1300px;align-items:start}
+ h1{grid-column:1/-1}#left,#right{display:block;min-width:0}
+ #left{position:sticky;top:8px}body.full #left{position:static}}
+#top{grid-column:1/-1;margin-bottom:8px}
+#copyino{margin:2px 0 6px}
+#score,#cmd{background:var(--glass);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shine),var(--drop);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",Sarabun,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:8px 16px}
+@media(min-width:900px) and (orientation:landscape){#top .opts{grid-template-columns:auto 1fr auto 1fr}}
+#sens{display:none}
+#top details{margin:0}
+#vbar button,#score,#cmd{background:rgba(255,255,255,.78)}
+@media (prefers-color-scheme:dark){#vbar button,#score,#cmd{background:rgba(32,34,44,.74)}}
+#vbar{left:10px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
+#vbar button{pointer-events:auto}
+#vbar #vstart{background:linear-gradient(180deg,#2b93ff,#0068d6);color:#fff;font-weight:700;margin-right:auto;min-width:110px}
 </style>
 </head>
 <body>
 <main>
 <h1>จัดสนามหุ่นยนต์กู้ภัย สพฐ.</h1>
-<section class="opts">
+<div id="top"><details id="cfg"><summary id="cfgsum">ตั้งค่าสนาม</summary><section class="opts">
 <b>ระดับ</b><div class="row" id="levels"></div>
+<b>หุ่น</b><div class="row" id="robots" hidden></div>
+<b>ขนาด</b><div class="row" id="size" hidden></div>
 <b>ช่วงชั้น</b><div class="row" id="grades"></div>
 <b>จุด START</b><div class="row" id="starts"></div>
 <b>เส้นทาง</b><div class="row" id="routes"></div>
-</section>
-<div class="row"><button class="main" id="rand">สุ่มสนาม</button><button id="clear">ล้าง</button></div>
-<div class="row" id="views"><button id="b3" class="on">3D</button><button id="b2">แผนผัง 2D</button><button id="cam">กล้อง: มุมเฉียง</button></div>
+</section></details></div>
+<div id="left"><div class="blk" style="order:1"><div class="row" id="views"><button id="b3">3D</button><button id="b2" class="on">แผนผัง 2D</button><button id="cam">กล้อง: มุมเฉียง</button></div>
 <div id="v3"><b id="score"></b></div>
 <div id="field" hidden></div>
-<div class="row" id="player" hidden><button id="play"></button><button id="again">เริ่มใหม่</button><button id="spd"></button><b id="say" aria-live="off"></b></div>
+</div>
+<div class="blk" style="order:5"><div class="row" id="player" hidden><button id="play"></button><button id="again">เริ่มใหม่</button><label>สปีด <input id="spd" type="range" min="1" max="100" value="40" style="vertical-align:middle"> <b id="spdv"></b></label><span id="sens">เซนเซอร์ ⚪⚪⚪⚪</span><span id="volt">🔋 8.40V</span><b id="say" aria-live="off"></b></div>
 <div class="row" id="legs"></div>
+</div>
+</div>
+<div id="right"><div class="blk" style="order:2"><div class="row"><button class="main" id="rand">สุ่มสนาม</button><button id="undo" disabled>↶ ย้อนกลับ</button><button id="clear">ล้าง</button></div>
 <div id="status" class="row" aria-live="polite"></div>
-<div class="row"><button id="rot" disabled>หมุน 90°</button><button id="del" disabled>ลบแผ่น</button><span>แตะแผ่น แล้วแตะอีกช่องเพื่อสลับที่</span></div>
+</div>
+<div class="blk" style="order:3"><div class="row"><button id="rot" disabled>หมุน 90°</button><button id="del" disabled>ลบแผ่น</button><span>ลากแผ่นไปวางได้เลย ลากออกนอกสนามเพื่อลบ หรือแตะเลือกเพื่อหมุน</span></div>
 <div id="pal"></div>
-<details><summary>📦 สต๊อกแผ่นสนาม</summary>
+</div>
+<div class="blk" style="order:7"><div id="inobox" hidden>
+<details><summary>ดูโค้ด Box1–4-EndMission</summary>
+<button id="copyino" type="button">คัดลอกโค้ด</button>
+<div style="font-size:13px;margin:6px 0">F/B+เลข = เดินหน้า/ถอย กี่ช่อง · FF_CM/BB_CM(สปีด, ซม.) = ข้ามตะเกียบหรือสะพาน (ค่าคร่าวๆ ปรับได้) · SF = ตั้งลำกับเส้นหน้า · L/R = เลี้ยว · R R = กลับตัว · DF/DB = ปล่อยกล่องหน้า/หลัง</div>
+<pre id="ino" style="white-space:pre-wrap;-webkit-user-select:text;user-select:text;overflow-x:auto;background:var(--soft);color:var(--ink);padding:10px;border-radius:6px;margin:0"></pre></details></div>
+</div>
+<div class="blk" style="order:8"><details id="stockbox"><summary>📦 สต๊อกแผ่นสนาม</summary>
 <p id="total"></p>
 <div class="row"><button id="load">ดึงจาก Sheet</button><button id="save">บันทึกลง Sheet</button><button id="std">คืนค่าเริ่มต้น</button></div>
 <div id="stock"></div></details>
+</div>
+</div>
 </main>
 <script>
 // ถ้าต้องการใช้ Google Sheet จาก GitHub ให้วาง URL เว็บแอปที่ลงท้าย /exec ตรงนี้ (เว้นว่าง = เก็บสต๊อกในเครื่อง)
 const API_URL='';
-const COLS=8,ROWS=4,N=COLS*ROWS;
+let COLS=8,ROWS=4,N=32,custom=false;
 let fresh=false;
 // ขอบดำ [บน,ขวา,ล่าง,ซ้าย]
 const T=[
 ['start_tile','START','1011',1],['drop_green','จุดปล่อยเขียว','1011',1,'#149b50'],['drop_red','จุดปล่อยแดง','1011',1,'#e0242f'],
 ['drop_yellow','จุดปล่อยเหลือง','1011',1,'#ffe600'],['drop_blue','จุดปล่อยน้ำเงิน','1011',1,'#33308a'],
-['tile_cp_1','CP เปล่า','0000',1],['tile_cp_2','CP 1 ขอบ','0010',1],['tile_cp_3','CP มุม','0011',1],['tile_cp_4','CP ขนาน','1010',1],
+['tile_cp_1','CP เปล่า','0000',0],['tile_cp_2','CP 1 ขอบ','0010',1],['tile_cp_3','CP มุม','0011',1],['tile_cp_4','CP ขนาน','1010',0],
 ['tile_1_edge','1 ขอบ','0010',8],['tile_corner_l','มุม L','0011',4],['tile_parallel','ขนาน','1010',3],['tile_box','4 ขอบ','1111',2],
 ['tile_plain','เปิด','0000',7],['tile_bumps','ลูกระนาด','0000',1],['tile_black_hole','หลุมดำ','0000',1],['tile_bridge','สะพาน','1010',3]
 ].map(([id,name,w,def,color])=>({id,name,w:[...w].map(Number),def,color}));
 const D=Object.fromEntries(T.map(t=>[t.id,t]));
 const $=id=>document.getElementById(id);
 let startMode='random';
-let routeMode='off';
-let level='mid',grade='l',playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=1,raf=0,run=null,grid=Array(N).fill(null),sel=null,pick=null,stock={};
+let routeMode='fast';
+let level='mid',grade='l',playing=false,speed=1,raf=0,run=null,grid=Array(N).fill(null),sel=null,pick=null,stock={};
 
 const newRun=()=>({done:new Set(),drops:[],i:null,h:0,complete:false});
 const cpCount=()=>[...run.done].filter(c=>c.id.startsWith('tile_cp')).length;
 const isDone=c=>!!run&&!!c&&(run.done.has(c)||(c.id.startsWith('tile_cp')&&cpCount()>=2)||(c.id.startsWith('drop_')&&(level=='high'?run.drops.some(d=>d.color==D[c.id].color):run.drops.length>=4)));
 const colors=()=>level=='mid'?['drop_green']:['drop_green','drop_red','drop_yellow','drop_blue'];
-const allowed=id=>!(id=='tile_bumps'&&grade=='p')&&!(id=='tile_bridge'&&grade!='u')&&!(id.startsWith('drop_')&&level=='mid'&&id!='drop_green');
+const allowed=id=>custom||!(id=='tile_bumps'&&grade=='p')&&!(id=='tile_bridge'&&grade!='u')&&!(id.startsWith('drop_')&&level=='mid'&&id!='drop_green');
 function defaults(){T.forEach(t=>stock[t.id]=t.def);if(level=='mid')T.forEach(t=>{if(t.color)stock[t.id]=t.id=='drop_green'?4:0})}
 
 function walls(c){if(c.id=='tile_bridge')return[0,1,2,3].map(d=>(c.open||[1,3]).includes(d)?0:1);const b=D[c.id].w,r=c.rot/90,w=[];for(let i=0;i<4;i++)w[(i+r)%4]=b[i];return w}
@@ -143,7 +220,7 @@ const canGo=(g,i,d)=>{const j=i+STEP[d];return !border(i)[d]&&!!g[i]&&!!g[j]&&g[
 // ระดับกลาง: ผ่านจุดปล่อยถุงและ CP ครบแล้วกลับ START / ระดับสูง: จบที่จุดปล่อยถุงสุดท้าย
 const targets=g=>[...g.keys()].filter(i=>g[i]&&!isDone(g[i])&&(level=='mid'?/drop|cp/:/drop/).test(g[i].id));
 // เวลาโดยประมาณ (เดินตรง 1 ช่อง = 1) ปรับตัวเลขให้ตรงกับหุ่นของตัวเองได้
-const COST={turn:.7,uturn:1.4,tile_bumps:1,tile_bridge:.5};
+const COST={turn:.7,uturn:1.4,back:1.5,tile_bumps:1,tile_bridge:.5};
 // หาลำดับการปล่อยและเส้นทางพร้อมกัน สถานะ = ช่อง + ทิศหัวหุ่น + จุดที่ผ่านแล้ว
 function fastest(g,start){
   const home=g.findIndex(c=>c&&c.id=='start_tile'),used=e=>run?run.drops.filter(x=>x.end==e).length:0,front=used('front'),rear=used('back');
@@ -167,7 +244,7 @@ function fastest(g,start){
       for(const h of[d,(d+2)%4]){
         const r=(h-s.h+4)%4,drop=next!=s.mask&&drops&1<<k,f=s.f+(drop&&h==d?1:0);
         if(drop&&(f>4||bits(next&drops)-(f-front)+rear>4))continue;
-        add(j,h,next,f,c+(r==2?COST.uturn:r?COST.turn:0),s);
+        add(j,h,next,f,c+(r==2?COST.uturn:r?COST.turn:0)+(h==d?0:COST.back),s);  // ให้หน้านำก่อนเสมอ ถอยเมื่อคุ้มจริง
       }
     }
   }
@@ -185,9 +262,21 @@ function follow(g,start){
   }
   return null;
 }
+function nearest(g,start,home){
+  const left=new Set(targets(g)),path=[start];left.delete(start);
+  const goTo=want=>{const from=path.at(-1),prev=new Map([[from,null]]),q=[from];
+    for(const i of q){if(want(i)){const way=[];for(let x=i;x!=from;x=prev.get(x))way.unshift(x);path.push(...way);return i}
+      for(let d=0;d<4;d++){const j=i+STEP[d];if(canGo(g,i,d)&&!prev.has(j)){prev.set(j,i);q.push(j)}}}
+    return null};
+  while(left.size){const hit=goTo(i=>left.has(i));if(hit==null)return null;left.delete(hit)}
+  if(level=='mid'&&goTo(i=>i==home)==null)return null;
+  path.h=path.map((j,n)=>n?STEP.indexOf(j-path[n-1]):run?.i!=null?run.h:STEP.indexOf(path[1]-start));
+  return path;
+}
 function route(g){
   const home=g.findIndex(c=>c&&c.id=='start_tile'),start=run?.i??home;
   if(home<0||!g[start]||g[start].id=='tile_black_hole'||(!targets(g).length&&!(level=='mid'&&run?.done.size)))return null;
+  if(custom&&(N>48||targets(g).length>6)&&(routeMode=='fast'||level=='mid'))return nearest(g,start,home);
   return routeMode=='fast'||level=='mid'?fastest(g,start):follow(g,start);
 }
 const COLORS=['#e6007e','#0077ff','#ff6d00','#8e24aa','#00a152'];
@@ -195,6 +284,27 @@ let legSel=-1; // -1 = ดูทุกช่วง
 // ระดับสูง: สีเส้นตามจุดปล่อยปลายทาง / ระดับกลางจุดปล่อยเป็นสีเขียวทั้งหมด จึงแยกสีตามลำดับ
 const legColor=(g,leg,n)=>level=='high'&&leg.drop!=null?D[g[leg.drop].id].color:COLORS[n%COLORS.length];
 // ตัดเส้นทางเป็นช่วง ๆ ตามลำดับที่ถึงจุดปล่อยถุง
+function explore(g,start,h){
+  const path=[start],left=new Set(targets(g));left.delete(start);
+  const step=j=>{h=STEP.indexOf(j-path.at(-1));path.push(j);left.delete(j)};
+  while(left.size){
+    const from=path.at(-1),prev=new Map([[from,null]]),q=[from];let hit=null;
+    for(let n=0;n<q.length&&hit==null;n++)for(let d=0;d<4;d++){const i=q[n],j=i+STEP[d];
+      if(!canGo(g,i,d)||prev.has(j))continue;prev.set(j,i);q.push(j);if(left.has(j)){hit=j;break}}
+    if(hit==null)break;
+    const way=[];for(let i=hit;i!=from;i=prev.get(i))way.unshift(i);
+    way.forEach(step);
+  }
+  const goal=path.length; // หลังจากนี้คือเดินสำรวจ
+  const turns=routeMode=='right'?[1,0,3,2]:[3,0,1,2];
+  for(let n=0;n<200;n++){
+    const d=turns.map(t=>(h+t)%4).find(d=>canGo(g,path.at(-1),d));
+    if(d==null)break;
+    step(path.at(-1)+STEP[d]);
+  }
+  path.h=path.map((j,n)=>n?STEP.indexOf(j-path[n-1]):run?.i!=null?run.h:STEP.indexOf(path[1]-start));
+  return{path,goal};
+}
 function splitLegs(g,path){
   const legs=[],done=new Set([...g.keys()].filter(i=>isDone(g[i])));let from=0;
   path.forEach((i,k)=>{if(g[i].id.startsWith('drop_')&&!done.has(i)){done.add(i);legs.push({path:path.slice(from,k+1),drop:i,label:'ไป'+D[g[i].id].name});from=k}});
@@ -202,6 +312,109 @@ function splitLegs(g,path){
   return legs;
 }
 // แปลงเส้นทางเป็นท่าทางของหุ่น
+// ===== เดินตามโค้ด PT_ROBOTICS_HIGH_2026 ด้วยเซนเซอร์จำลองใต้ท้อง (ระยะ = ซม./32) =====
+const CM=32,FWD=.2,LAT=[-.12,-.04,.04,.12];
+function ground(g,x,y){ // '' ขาว, K เส้นดำ, H หลุมดำ, หรือรหัสแผ่นจุดปล่อย
+  const cx=Math.floor(x),cy=Math.floor(y),c=cx>=0&&cx<COLS&&cy>=0&&cy<ROWS?g[cy*COLS+cx]:null;
+  if(!c)return'';
+  const u=x-cx-.5,v=y-cy-.5;
+  if(c.id=='tile_bridge')return'';
+  if(walls(c).some((w,d)=>w&&u*U[d][0]+v*U[d][1]>.429))return'K';
+  if(c.id=='tile_black_hole')return Math.abs(c.rot%180?v:u)<.335?'H':'';
+  if(c.id.startsWith('drop_')){const d=U[(3+c.rot/90)%4];if(u*d[0]+v*d[1]>0)return c.id}
+  return'';
+}
+const sensorsAt=(g,x,y,h)=>LAT.map(l=>ground(g,x+U[h][0]*FWD+U[(h+1)%4][0]*l,y+U[h][1]*FWD+U[(h+1)%4][1]*l));
+// กลางพื้นที่สีของแผ่นจุดปล่อย
+const boxSpot=(g,i)=>{const[x,y]=xy(i),d=U[(3+g[i].rot/90)%4];return[x+d[0]*.25,y+d[1]*.25]};
+// ระยะจากกลางหุ่นถึงจุดกล่องตก: ต้องเลยเซนเซอร์เกิน 5.56 ซม. (BackOutColorArea) ค่านี้ประมาณไว้ ให้วัดจากหุ่นจริง
+const DROP=FWD+5.56/CM+.08;
+// ทำงานสดทีละก้าว อ่านสนามตอนนั้นจริง ๆ จึงสลับแผ่นได้โดยโปรแกรมไม่ถูกรีเซ็ต
+function* codeSim(start){
+  const out=[],got=new Set(),side=routeMode=='left'?3:1;
+  let[x,y]=xy(start),h=[0,1,2,3].find(d=>canGo(grid,start,d))??Math.max(0,walls(grid[start]).indexOf(0)),step=0;
+  const idx=(a,b)=>a>=0&&b>=0&&a<COLS&&b<ROWS?(b|0)*COLS+(a|0):-1;
+  const add=o=>out.push({leg:0,i:idx(x,y),h,...o});
+  function* drain(){while(out.length)yield out.shift()}
+  let dead=false;const E=.38; // ขอบโต๊ะยื่นพ้นสนาม
+  const off=(a,b)=>a<-E||b<-E||a>COLS+E||b>ROWS+E;
+  const go=(nx,ny,say)=>{if(dead)return;const len=Math.hypot(nx-x,ny-y);if(len<.001)return;
+    let s=1;if(off(nx,ny)){s=0;while(s<1&&!off(x+(nx-x)*(s+.01),y+(ny-y)*(s+.01)))s+=.01}
+    const tx=x+(nx-x)*s,ty=y+(ny-y)*s,dx=(nx-x)/len,dy=(ny-y)/len;
+    add({type:'move',p:[x,y],q:[tx,ty],j:idx(tx,ty),len:len*s,say});x=tx;y=ty;
+    if(off(nx,ny))fall('หุ่นตกโต๊ะ! กด “เล่นใหม่”',dx,dy)};
+  const fwd=(d,say)=>go(x+U[h][0]*d,y+U[h][1]*d,say);
+  const spin=(to,say)=>{add({type:'turn',from:h,to,p:[x,y],q:[x,y],say});h=to};
+  const fall=(say,dx=U[h][0],dy=U[h][1])=>{if(dead)return;dead=true;add({type:'fall',p:[x,y],q:[x+dx*.6,y+dy*.6],back:dx*U[h][0]+dy*U[h][1]<0,say})};
+  // START(): เดินตรงด้วยไจโรทีละ 1 ซม. อ่านเซนเซอร์ตลอด คืนค่าว่าเกิดอะไรขึ้น
+  function* START(cm){
+    const n=Math.round(cm);let sx=x,sy=y;
+    const flush=()=>{const nx=x,ny=y;x=sx;y=sy;go(nx,ny,'เดินหน้า (ไจโรล็อกทิศ)')};
+    for(let k=0;k<n;k++){
+      if(k&&k%4==0){flush();sx=x;sy=y;yield*drain();if(dead)return'fall'}
+      const fx=x+U[h][0]*(FWD+1/CM),fy=y+U[h][1]*(FWD+1/CM),t=idx(fx,fy),c=grid[t];
+      if(t>=0&&t!=idx(x,y)&&c&&c.id=='tile_bridge'){flush();return(c.open||[1,3]).includes((h+2)%4)?'bridge':'side'}
+      if(t>=0&&t!=idx(x,y)&&c&&c.id=='tile_bumps'){flush();return'sticks'}
+      const v=sensorsAt(grid,x,y,h);
+      if(v[1]&&v[2]){flush();return'dark'}
+      x+=U[h][0]/CM;y+=U[h][1]/CM;
+      if(off(x,y)){flush();return'fall'}
+    }
+    if(U[h][0])x+=(Math.floor(x)+.5-x)/2;else y+=(Math.floor(y)+.5-y)/2;
+    flush();return'block';
+  }
+  function* bridge(){
+    let i=idx(x+U[h][0]*.6,y+U[h][1]*.6),from=(h+2)%4;
+    for(let n=0;n<6;n++){
+      yield*drain();if(grid[i]?.id!='tile_bridge')return!dead;
+      const[cx,cy]=xy(i);go(cx,cy,n?'ข้ามสะพาน':'ขึ้นสะพาน');
+      const d=(grid[i].open||[1,3]).find(e=>e!=from);
+      if(n==1){ // ตาม Bridge.ino: ไม่รู้ทิศล่วงหน้า ลองข้างที่เลือก > ตรง > อีกข้าง
+        const base=h;
+        for(const t of[(base+side)%4,base,(base+4-side)%4]){
+          if(t!=h)spin(t,(t-h+4)%4==1?'บนสะพาน: หันขวาลองทาง':'บนสะพาน: หันซ้ายลองทาง');
+          if(t==d)break;
+          fwd(.18,'ลองเดินหน้า เช็กเซนเซอร์กลาง');fwd(-.18,'เจอขอบสะพาน ถอยกลับ');
+        }
+      }
+      if(d!=h)spin(d,'เลี้ยวตามทางลง');
+      const next=border(i)[d]?null:grid[i+STEP[d]];
+      if(next&&next.id=='tile_bridge'){i+=STEP[d];from=(d+2)%4;continue}
+      go(cx+U[d][0],cy+U[d][1],'ลงสะพาน');return!dead;
+    }
+    return true;
+  }
+  let cm=CM;
+  for(let loop=0;loop<Math.max(900,N*30)&&out.length<Math.max(2500,N*80);loop++){
+    yield*drain();
+    const r=yield*START(cm);cm=CM;
+    if(dead)break;
+    const c=grid[idx(x,y)];if(c?.id.startsWith('tile_cp'))out.length&&(out[out.length-1].cp=c);
+    if(r=='block')step=1;
+    else if(r=='fall')break;
+    else if(r=='bridge'){if(!(yield*bridge()))break;step=1}
+    else if(r=='sticks'){fwd(47/CM,'ChopSticks(): วิ่งตรง 47 ซม.');step=1;if(dead)break}
+    else if(r=='side'){fwd(-7/CM,'เซนเซอร์ข้างเจอสะพาน ถอย 7 ซม.');step=2}
+    else{
+      fwd(.63/CM,'เซนเซอร์กลางเจอดำ');
+      const v=sensorsAt(grid,x,y,h),col=v.find(a=>a.startsWith('drop_'));
+      if(col&&v.every(a=>a)){
+        const tile=idx(x+U[h][0]*FWD,y+U[h][1]*FWD);
+        for(let k=0;k<40&&sensorsAt(grid,x,y,h).slice(1,3).some(a=>a);k++)fwd(-1/CM,'BackOutColorArea()');
+        fwd(-5.56/CM,'ถอยออกจากพื้นสี');
+        if(!got.has(col))out.push({leg:0,type:'drop',i:tile,h,p:[x,y],q:[x,y],id:col,say:'เจอ'+D[col].name.replace('จุดปล่อย','สี')+' เซอร์โวปล่อยกล่อง'});
+        else add({type:'wait0',p:[x,y],q:[x,y],say:'สีนี้ปล่อยกล่องไปแล้ว ถอยออก'});
+        got.add(col);
+        if(got.size==4){add({type:'flag',p:[x,y],q:[x,y],say:'ครบ 4 กล่อง ยกธง'});return yield*drain()}
+        fwd(-5.5/CM,'ถอยก่อนกลับตัว');spin((h+2)%4,'กลับตัว 180°');cm=22.3;continue;
+      }
+      fwd(-10/CM,col?'สีไม่เต็ม 4 เซนเซอร์ ถอย 10 ซม.':v.includes('H')?'เจอดำของหลุมดำ ถอย 10 ซม.':'เจอเส้นดำ ถอย 10 ซม.');step=2;
+    }
+    const to=(h+(step==1?side:4-side))%4;spin(to,(to-h+4)%4==1?'เลี้ยวขวา 90°':'เลี้ยวซ้าย 90°');
+  }
+  if(!dead)add({type:'wait',p:[x,y],q:[x,y],say:'หุ่นวนซ้ำ ไม่จบภารกิจ'});
+  yield*drain();
+}
 function actions(g,path){
   const out=[],done=new Set([...g.keys()].filter(i=>isDone(g[i]))),total=done.size+targets(g).length;
   let leg=0,h=level=='mid'?path.h[0]:run?.i!=null?run.h:STEP.indexOf(path[1]-path[0]);
@@ -248,8 +461,31 @@ function actions(g,path){
 // ช่องกล่องบนตัวหุ่น [สี, ระยะหน้า(+)หลัง(-), ระยะซ้าย(-)ขวา(+)]
 const HIGH_BOX=[['drop_red',.17,-.135],['drop_green',.17,-.045],['drop_blue',.17,.045],['drop_yellow',.17,.135]];
 const MID_BOX=['front','back'].flatMap(e=>[-.018,-.006,.006,.018].map(y=>[e,e=='front'?.19:-.19,y]));
-const DUR={move:600,turn:350,probe:600,drop:900,flag:1500,wait:1e9};
+const DUR={fall:1500,wait0:400,move:600,turn:350,probe:600,drop:900,flag:1500,wait:1e9};
 const xy=i=>[i%COLS+.5,(i/COLS|0)+.5],U=[[0,-1],[1,0],[0,1],[-1,0]];
+// จำลองแบต 2S 8.4V 2000mAh + มอเตอร์ 16GA (กลาง 1000rpm / สูง 570rpm ที่ 7.4V) x4 ล้อ 65mm แผ่นสนาม 30cm (ปรับค่าได้)
+let pwm=40;
+const BAT={soc:1,v:8.4,shown:8.4,surge:0,was:false};
+function power(dt,type){
+  const d=pwm/100,drive=type=='move'||type=='probe'||type=='turn',go=pwm>12;
+  if(drive&&!BAT.was&&go)BAT.surge=1;
+  BAT.was=drive;BAT.surge*=Math.exp(-dt/90);
+  const amp=.22+(drive?4*(!go?.3*d:type=='turn'?.15+.75*d:.1+.35*d)+BAT.surge*5*d:0);
+  BAT.soc=Math.max(0,BAT.soc-amp*dt/3600000/2);
+  const target=6.6+1.8*BAT.soc-amp*.11;
+  BAT.v+=(target-BAT.v)*Math.min(1,dt/70);
+  BAT.shown=BAT.soc==1&&!drive&&Math.abs(BAT.v-target)<.04?8.4:BAT.v+(drive?(Math.random()-.5)*.04:0);
+  const rpm=go?(level=='high'?570:1000)/7.4*BAT.v*(pwm-12)/88*.82:0;
+  return{rpm,amp,ms:rpm*Math.PI*.065/60};  // ms = เมตร/วินาที
+}
+function meter(m){
+  $('volt').textContent='🔋 '+BAT.shown.toFixed(2)+'V · '+Math.round(m.rpm)+' rpm';
+  V3?.volt(BAT.shown);
+}
+function sense(x,y,h){
+  const v=sensorsAt(grid,x,y,h),col=v.find(a=>a.startsWith('drop_'));
+  $('sens').textContent='เซนเซอร์ '+v.map(a=>a?'⚫':'⚪').join('')+(col?' '+D[col].name.replace('จุดปล่อย',''):v.includes('H')?' หลุมดำ':'');
+}
 function animate(svg,list){
   cancelAnimationFrame(raf);
   if(!list.length)return;
@@ -265,44 +501,118 @@ function animate(svg,list){
   const paint=()=>{
     const a=list[n],k=Math.min(1,t/DUR[a.type]);
     let[x,y]=xy(a.i),h=a.h;
-    if(a.type=='move'){const[u,v]=xy(a.j);x+=(u-x)*k;y+=(v-y)*k}
-    if(a.type=='turn'){const r=(a.to-a.from+4)%4;h=a.from+(r==3?-1:r)*k}
-    if(a.type=='probe'||a.type=='drop'){
+    if(a.p){x=a.p[0]+(a.q[0]-a.p[0])*k;y=a.p[1]+(a.q[1]-a.p[1])*k}else if(a.type=='move'){const[u,v]=xy(a.j);x+=(u-x)*k;y+=(v-y)*k}
+    if(a.type=='turn'){const r=(a.to-a.from+4)%4;h=a.from+(r==3?-1:r)*k*k*(3-2*k)}
+    if(!a.p&&(a.type=='probe'||a.type=='drop')){
       const m=(a.type=='probe'?.3:a.back?.22:-.22)*Math.sin(Math.PI*k);x+=U[a.h][0]*m;y+=U[a.h][1]*m;
     }
-    if(a.type=='drop'&&k>=.5&&!isDone(grid[a.i])){
-      run.done.add(grid[a.i]);
-      const end=level=='high'?a.id:a.back?'back':'front',s=level=='mid'&&a.back?-.32:.32,side=level=='high'?HIGH_BOX.find(b=>b[0]==a.id)[2]:0,[u,v]=xy(a.i),r=U[(a.h+1)%4];
-      const d={end,color:D[a.id].color,x:u+U[a.h][0]*s+r[0]*side,y:v+U[a.h][1]*s+r[1]*side};
+    if(a.type=='drop'&&k>=.5&&(a.p?!run.drops.some(d=>d.color==D[a.id].color):grid[a.i]&&!isDone(grid[a.i]))){
+      if(grid[a.i])run.done.add(grid[a.i]);
+      const end=level=='high'?a.id:a.back?'back':'front',r=U[(a.h+1)%4],side=level=='high'?HIGH_BOX.find(b=>b[0]==a.id)[2]:0,[x0,y0]=a.p?[a.p[0]+U[a.h][0]*DROP+r[0]*side,a.p[1]+U[a.h][1]*DROP+r[1]*side]:boxSpot(grid,a.i);
+      const d={end,color:D[a.id].color,x:x0,y:y0};
       run.drops.push(d);show2d(d);V3?.drop(d.end,d.color,d.x,d.y);
+      if(level=='high')redrawPaths();
     }
     flag.setAttribute('opacity',a.type=='flag'?1:0);
     flag.setAttribute('transform',a.type=='flag'?`rotate(${Math.sin(t/100)*30})`:'');
-    bot.setAttribute('transform',`translate(${x} ${y}) rotate(${(h-1)*90})`);
-    $('say').textContent=a.say;
-    V3?.pose(x,y,h);V3?.flag(a.type=='flag'?k:0);
+    bot.setAttribute('transform',`translate(${x} ${y}) rotate(${(h-1)*90})`+(a.type=='fall'?` rotate(${k*140}) scale(${1-.55*k})`:''));bot.style.opacity=a.type=='fall'?1-.45*k:1;
+    $('say').textContent=a.say;showCmd(a);
+    {V3?.pose(x,y,h);if(a.type=='fall')V3?.fall(k,a.back);sense(x,y,(Math.round(h)+4)%4)}
+    if(a.cp&&k==1&&!isDone(a.cp))run.done.add(a.cp);V3?.flag(a.type=='flag'?k:0);
     // จำตำแหน่งหุ่นไว้ ใช้เดินต่อเมื่อย้ายแผ่น
     run.plan.n=n;run.plan.t=t;
-    if(n||t){run.i=a.type=='move'&&k>=.5?a.j:a.i;run.h=a.type=='turn'?(k<.5?a.from:a.to):a.h}
-    if(a.type=='move'&&k>=.5&&grid[a.j].id.startsWith('tile_cp')&&!isDone(grid[a.j]))run.done.add(grid[a.j]);
+    if(n||t){run.pos=[x,y,(Math.round(h)+4)%4];run.i=a.type=='move'&&k>=.5?a.j:a.i;run.h=a.type=='turn'?(k<.5?a.from:a.to):a.h}
+    if(a.type=='move'&&k>=.5&&grid[a.j]?.id.startsWith('tile_cp')&&!isDone(grid[a.j]))run.done.add(grid[a.j]);
     const cp=cpCount(),dr=run.drops.length;
     if(cp==2&&dr==4&&(a.type=='wait'||(n==list.length-1&&k==1))&&(level!='mid'||grid[run.i]?.id=='start_tile'))run.complete=true;
     const done=run.complete;
-    $('score').textContent='คะแนน '+(cp*15+dr*15+(done?10:0))+'/100 · กล่อง '+dr+'/4 · CP '+cp+'/2';
+    $('score').textContent=custom?'กล่อง '+dr+' · CP '+cp:'คะแนน '+(cp*15+dr*15+(done?10:0))+'/100 · กล่อง '+dr+'/4 · CP '+cp+'/2';
   };
   const frame=now=>{
     if(!bot.isConnected)return;
     if(playing&&last!=null){
-      t+=Math.min(50,now-last)*speed;
-      if(t>=DUR[list[n].type]){t=DUR[list[n].type];if(n<list.length-1){paint();n++;t=0}}
+      const dt=Math.min(50,now-last),type=list[n].type,m=power(dt,type);
+      const dist=list[n].len?list[n].len*.32:{move:.32,turn:.18,probe:.2}[type];  // ระยะที่ล้อต้องวิ่ง (เมตร)
+      const adv=dist?dt*m.ms/dist/1000:0;
+      t+=dist?adv*DUR[type]:dt;
+      if(dist){const a=adv*dist/.0325,turn=(list[n].to-list[n].from+4)%4==1?1:-1;V3?.spin(type=='turn'?a*turn:a,type=='turn'?-a*turn:a)}
+      meter(m);
+      if(t>=DUR[list[n].type]){t=DUR[list[n].type];if(run.plan.gen&&n==list.length-1){const r=advance(run.plan);if(!r.done)list.push(r.value)}if(n<list.length-1){paint();n++;t=0;if(run.plan.gen){run.plan.n=n;redrawPaths()}}else if(run.plan.roam&&playing){paint();run.plan=null;render();return}}
     }
+    else if(last!=null)meter(power(Math.min(50,now-last),'idle'));
     last=now;paint();raf=requestAnimationFrame(frame);
   };
-  const labels=()=>{$('play').textContent=playing?'⏸ หยุด':'▶ เล่น';$('spd').textContent='ความเร็ว '+speed+'×'};
+  const labels=()=>{$('play').textContent=playing?'⏸ หยุด':'▶ เริ่ม';$('spd').value=pwm;$('spdv').textContent=pwm+(pwm>12?'':' (มอเตอร์ไม่หมุน)')};
   $('play').onclick=()=>{playing=!playing;labels()};
-  $('spd').onclick=()=>{speed=speed==4?1:speed*2;labels()};
-  $('again').onclick=()=>{run=null;fresh=true;render()};
+  $('spd').oninput=e=>{pwm=+e.target.value;labels()};
+  $('again').onclick=()=>{Object.assign(BAT,{soc:1,v:8.4,shown:8.4});$('volt').textContent='🔋 8.40V';V3?.volt(8.4);run=null;fresh=true;render()};
   labels();paint();raf=requestAnimationFrame(frame);
+}
+// ระดับสูง: null = แสดงเฉพาะช่วงที่หุ่นกำลังทำ, -1 = ทุกช่วง
+let hiSel=-1,hiPhases=[0];
+// เดินโค้ดหนึ่งก้าว พร้อมจำสนามตอนนั้นไว้ เพื่อเล่นซ้ำให้ได้สถานะเดียวกับหุ่นจริง
+function advance(pl){
+  const key=JSON.stringify(grid),last=pl.hist[pl.hist.length-1];
+  pl.hist.push(last?.key==key?last:{key,g:JSON.parse(key)});
+  return pl.gen.next();
+}
+// อนาคตของหุ่นตัวนี้บนสนามปัจจุบัน: เล่นซ้ำอดีต แล้วเดินต่อจากจุดที่โค้ดค้างอยู่
+function future(pl){
+  const key=JSON.stringify(grid);
+  if(pl.cache?.key!=key){
+    const cur=grid,rest=[],sim=codeSim(pl.home);
+    try{for(const h of pl.hist){grid=h.g;sim.next()}grid=cur;for(const a of sim){rest.push(a);if(rest.length>6000)break}}finally{grid=cur}
+    pl.cache={key,all:pl.list.concat(rest)};
+  }
+  return pl.cache.all.slice(pl.n);
+}
+const pathSVG=segs=>segs.map(([a,b,c,d,col,n,check])=>`<path d="M${a} ${b}L${c} ${d}" stroke="${col}" stroke-width=".028" stroke-linecap="round"${check?' stroke-dasharray=".05 .05"':''}/>`+(check?`<path d="M${c-.045} ${d-.045}l.09 .09m0-.09l-.09 .09" stroke="${col}" stroke-width=".028" fill="none"/>`:`<circle cx="${c}" cy="${d}" r=".05" fill="${col}"/>`)).join('');
+function redrawPaths(){
+  const g=document.querySelector('#route #paths');if(!g)return;
+  const segs=pathSegs(run.plan?.legs||[]);g.innerHTML=pathSVG(segs);V3?.path(segs);
+}
+function pathSegs(legs){
+  if(routeMode=='off')return[];
+  const segs=[];
+  if(level=='high'){ // จำลองโค้ดล่วงหน้าจาก START บนสนามตอนนี้
+    const pl=run?.plan,seen=new Set(),raw=[],checks=[],n0=run?.drops.length??0;let n=n0,first=true;
+    if(pl?.gen)for(let a of future(pl)){
+      if(first&&a.type=='move'&&run.pos)a={...a,p:[run.pos[0],run.pos[1]]};
+      first=false;
+      if(a.type=='flag')break;
+      if(a.type=='drop'&&!run.drops.some(d=>d.color==D[a.id].color))n++;
+      if(a.type!='move')continue;
+      // จุดที่เซนเซอร์เจอเส้น/ขอบ แล้วถอย = เส้นประปลายกากบาท
+      if(/ถอย 10|ถอย 7|ถอยกลับ/.test(a.say)){
+        const[px,py]=a.p,u=U[a.h],tx=px+u[0]*FWD,ty=py+u[1]*FWD,cx=u[0]?Math.floor(px)+.5:px,cy=u[1]?Math.floor(py)+.5:py,key=n+':'+[tx,ty].map(t=>Math.round(t*4)).join();
+        if(!seen.has(key)){seen.add(key);checks.push([cx,cy,tx,ty,COLORS[n%COLORS.length],n,true])}
+      }
+      const[x1,y1]=a.p,[x2,y2]=a.q,col=COLORS[n%COLORS.length],l=raw[raw.length-1];
+      if(l&&l[4]==col&&Math.hypot(l[2]-x1,l[3]-y1)<.01&&Math.abs((l[2]-l[0])*(y2-y1)-(l[3]-l[1])*(x2-x1))<.01&&(l[2]-l[0])*(x2-x1)+(l[3]-l[1])*(y2-y1)>0){l[2]=x2;l[3]=y2}
+      else raw.push([x1,y1,x2,y2,col,n]);
+    }
+    for(const v of raw){
+      const key=v.slice(0,4).map(t=>Math.round(t*2)).join();
+      if(Math.hypot(v[2]-v[0],v[3]-v[1])>=.4&&!seen.has(v[5]+'/'+key)){seen.add(v[5]+'/'+key);segs.push(v)}
+    }
+    segs.push(...checks);
+    hiPhases=[...new Set(segs.map(v=>v[5]))].sort();
+    const show=hiSel??n0;
+    if(show>=0)return segs.filter(v=>v[5]==show);
+  }else legs.forEach((leg,n)=>{
+    if(legSel>=0&&legSel!=n)return;
+    // เลนของแต่ละช่วงอยู่ห่างขอบช่องอย่างน้อย 10 ซม. (ไม่เกิน .16 ช่องจากกลาง)
+    const d=legSel<0&&legs.length>1?-.16+n*.32/(legs.length-1):0,color=legColor(grid,leg,n);
+    // กลับทิศเลนตามครึ่งสนาม: ช่วงแรกอยู่วงนอก ช่วงหลังอยู่วงใน ทั้งฝั่งซ้ายและขวา
+    const pt=i=>{const x=i%COLS+.5,y=(i/COLS|0)+.5;return[x+(x<COLS/2?d:-d),y+(y<ROWS/2?d:-d)]};
+    // รวมช่องที่เดินตรงต่อกันเป็นเส้นเดียว จุดอยู่ปลายเส้นเท่านั้น
+    for(let k=1,from=0;k<leg.path.length;k++){
+      const p=leg.path;
+      if(k<p.length-1&&p[k+1]-p[k]==p[k]-p[k-1])continue;
+      segs.push([...pt(p[from]),...pt(p[k]),color]);from=k;
+    }
+  });
+  return segs;
 }
 function drawRoute(g,legs){
   let lines='',marks='';
@@ -310,21 +620,15 @@ function drawRoute(g,legs){
     const color=legColor(g,leg,n),show=legSel<0||legSel==n,pale=color=='#ffe600',edge=pale?'#333':'#fff',ink=pale?'#14211d':'#fff';
     // ตอนดูทุกช่วง แต่ละช่วงอยู่คนละเลน จะได้ไม่ทับกัน
     const off=legSel<0?.07+n*.07:.13,width=legSel<0?.055:.09;
-    if(show)for(let k=1;k<leg.path.length;k++){
-      const a=leg.path[k-1],b=leg.path[k],dx=b%COLS-a%COLS,dy=(b/COLS|0)-(a/COLS|0);
-      const x=a%COLS+.5-dy*off,y=(a/COLS|0)+.5+dx*off,mx=x+dx*.5,my=y+dy*.5;
-      const line=`M${x} ${y}l${dx} ${dy}`,head=`M${mx+dx*.16} ${my+dy*.16}L${mx-dx*.1-dy*.13} ${my-dy*.1+dx*.13}L${mx-dx*.1+dy*.13} ${my-dy*.1-dx*.13}Z`;
-      const anim=fresh?` class="draw" pathLength="1" style="animation-delay:${(n*(leg.path.length)+k)*40}ms"`:'';
-      lines+=`<path${anim} d="${line}" stroke="${edge}" stroke-width="${width+(legSel<0?.025:.08)}" stroke-linecap="round"/><path${anim} d="${line}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/><path d="${head}" fill="${color}" stroke="${edge}" stroke-width=".025"/>`;
-    }
     if(leg.drop!=null)marks+=`<g opacity="${show?1:.45}"><circle cx="${leg.drop%COLS+.5}" cy="${(leg.drop/COLS|0)+.5}" r=".25" fill="${color}" stroke="${edge}" stroke-width=".05"/><text x="${leg.drop%COLS+.5}" y="${(leg.drop/COLS|0)+.62}" font-size=".34" font-weight="700" text-anchor="middle" fill="${ink}">${n+1}</text></g>`;
   });
   const box=document.createElement('div');box.id='route';
-  box.innerHTML=`<svg viewBox="0 0 ${COLS} ${ROWS}" preserveAspectRatio="none" width="100%" height="100%">${lines}${marks}</svg>`;
+  box.innerHTML=`<svg viewBox="0 0 ${COLS} ${ROWS}" preserveAspectRatio="none" width="100%" height="100%"><g id="paths" opacity=".75">${pathSVG(pathSegs(legs))}</g>${marks}</svg>`;
   $('field').append(box);
 }
 const fixMode=()=>{if(routeMode!='off')routeMode=level=='mid'?'fast':routeMode=='right'?'right':'left'};
 function problems(g){
+  if(custom)return[...(g.filter(c=>c&&c.id=='start_tile').length==1?[]:['วาง START 1 แผ่นก่อน']),...(blocked(g)?['สะพานหรือลูกระนาดเข้าออกไม่ถูกทาง']:[])];
   const p=[],seen=reach(g),ids=g.map(c=>c&&c.id),count=id=>ids.filter(x=>x==id).length;
   if(ids.includes(null))p.push('ยังวางไม่เต็ม');
   if(count('start_tile')!=1)p.push('ต้องมี START 1 แผ่น');
@@ -374,6 +678,26 @@ function build(){
   let borrowed=0;
   while(tiles.length<N-(bridge?3:0)){const id=pool.pop();if(id)tiles.push({id,rot:0});else{tiles.push({id:'tile_plain',rot:0});borrowed++}}
   return{tiles,bridge,borrowed};
+}
+// ต่อสะพานอัตโนมัติ: ช่องกลางหันหาเพื่อนสองข้าง ช่องปลายหันหาเพื่อน + ด้านขึ้นลงที่ใช้ได้
+const bridgeNear=(g,i,d)=>!border(i)[d]&&g[i+STEP[d]]?.id=='tile_bridge';
+function bridgeExits(g,i,n){
+  const ok=d=>d!=n&&!bridgeNear(g,i,d);
+  const usable=d=>{const x=border(i)[d]?null:g[i+STEP[d]];return x&&x.id!='tile_black_hole'&&!walls(x)[(d+2)%4]};
+  const order=[(n+2)%4,(n+1)%4,(n+3)%4].filter(ok);
+  return{all:order,good:order.filter(usable)};
+}
+function linkBridges(g){
+  g.forEach((c,i)=>{
+    if(!c||c.id!='tile_bridge')return;
+    const near=[0,1,2,3].filter(d=>bridgeNear(g,i,d));
+    if(near.length==2)c.open=near;
+    else if(near.length==1){
+      const n=near[0],{all,good}=bridgeExits(g,i,n),now=c.open||[],cur=now.find(d=>d!=n);
+      // เก็บทิศที่ผู้ใช้เลือกไว้ถ้ายังใช้ได้
+      if(!(c.manual&&now.includes(n)&&all.includes(cur))){const out=(n+2)%4;if(out!=null)c.open=[n,out]}
+    }
+  });
 }
 // สะพาน 3 ช่อง: ตรง หรือหักมุม (ช่องกลางเป็นมุม) ปลายทั้งสองต้องมีช่องให้ขึ้นลง
 function bridgeCells(){
@@ -430,18 +754,20 @@ function tile(c,el){
   else if(c.id=='tile_bridge'){el.style.background='#c4c9c7';bridgeArrow(c.open||[1,3],el)}
   else if(c.id=='start_tile'){add('','inset:12%;background:#e0242f');const s=document.createElement('b');s.textContent='START';s.style.cssText='color:#fff;z-index:1;font-size:.8em';el.append(s)}
 }
-const remaining=id=>(stock[id]||0)-grid.filter(c=>c&&c.id==id).length;
+const remaining=id=>custom?(id=='start_tile'?1-grid.filter(c=>c&&c.id==id).length:Infinity):(stock[id]||0)-grid.filter(c=>c&&c.id==id).length;
 
-function render(msg){
+function render(msg){linkBridges(grid);
+  if(custom)try{localStorage.setItem('TileStock_custom',JSON.stringify({c:COLS,r:ROWS,g:grid}))}catch(e){}
   $('score').textContent='';
-  fixMode();cancelAnimationFrame(raf);$('player').hidden=true;
+  fixMode();cancelAnimationFrame(raf);V3?.path([]);$('player').hidden=true;document.getElementById('cmd')?.setAttribute('hidden','');
   const have=T.filter(t=>allowed(t.id)).reduce((s,t)=>s+(stock[t.id]||0),0);
   $('total').textContent='มีทั้งหมด '+have+' แผ่น / สนามนี้ใช้ '+N+' แผ่น'+(have<N?' (ขาด '+(N-have)+')':'');
   $('field').style.gridTemplateColumns=`repeat(${COLS},minmax(0,1fr))`;
   $('field').replaceChildren(...grid.map((c,i)=>{const b=document.createElement('button');b.className='cell'+(sel==i?' sel':'');b.setAttribute('aria-label','ช่อง '+(i+1)+' '+(c?D[c.id].name:'ว่าง'));if(c)tile(c,b);if(fresh&&c){b.classList.add('pop');b.style.animationDelay=(i%COLS+(i/COLS|0))*45+'ms'}b.onclick=()=>tap(i);return b}));
-  $('pal').replaceChildren(...T.filter(t=>allowed(t.id)).map(t=>{const b=document.createElement('button'),v=document.createElement('span');v.className='cell pal';tile({id:t.id,rot:0},v);b.append(v,t.name+' '+remaining(t.id));b.className=pick==t.id?'on':'';b.disabled=remaining(t.id)<1;b.onclick=()=>{pick=pick==t.id?null:t.id;sel=null;render()};return b}));
+  $('pal').replaceChildren(...T.filter(t=>allowed(t.id)).map(t=>{const b=document.createElement('button'),v=document.createElement('span');v.className='cell pal';tile({id:t.id,rot:0},v);b.append(v,custom&&t.id!='start_tile'?t.name:t.name+' '+remaining(t.id));b.className=pick==t.id?'on':'';b.dataset.t=t.id;b.disabled=remaining(t.id)<1;b.onclick=()=>{pick=pick==t.id?null:t.id;sel=null;render()};return b}));
   const p=problems(grid);
-  $('status').textContent=msg||(grid.every(c=>!c)?'กดสุ่มสนาม หรือเลือกแผ่นด้านล่างมาวางเอง':p.length?'⚠️ '+p.join(', '):'✅ สนามผ่านการตรวจ');
+  $('status').textContent=msg||(grid.every(c=>!c)?'กดสุ่มสนาม หรือเลือกแผ่นด้านล่างมาวางเอง':p.length?'⚠️ '+p.join(', '):custom?'✏️ สนามของคุณ '+COLS+'×'+ROWS+' ช่อง':'✅ สนามผ่านการตรวจ');
+  if(!run)playing=false; // สนามใหม่ เริ่มใหม่ หรือเปลี่ยนเส้นทาง: รอกดเริ่มก่อน
   run||=newRun();
   V3?.build(grid);
   run.drops.forEach(d=>V3?.drop(d.end,d.color,d.x,d.y));
@@ -449,42 +775,130 @@ function render(msg){
   let legs=[];
   if(routeMode!='off'&&grid.some(Boolean)){
     // สนามไม่เปลี่ยน = เล่นแผนเดิมต่อ, เปลี่ยน = วางแผนใหม่จากช่องที่หุ่นอยู่
-    const sig=JSON.stringify(grid)+legSel;
-    if(run.plan?.sig!=sig){
-      if(run.i!=null){legSel=-1;const c=grid[run.i];if(c?.id.startsWith('tile_cp')&&!isDone(c))run.done.add(c)}
-      const path=route(grid),found=path?splitLegs(grid,path):[];
-      if(legSel>=found.length)legSel=-1;
-      let list=path?actions(grid,path).filter(x=>legSel<0||x.leg==legSel):[];
-      const home=grid.findIndex(c=>c&&c.id=='start_tile');
-      if(!list.length&&(run.i??home)>=0)list=[{type:'wait',leg:0,i:run.i??home,h:run.h,say:run.complete?'จบภารกิจ':path?'ถึงแล้ว':'ไปต่อไม่ได้ ลองย้ายแผ่น'}];
-      run.plan={sig:JSON.stringify(grid)+legSel,legs:found,list,n:0,t:0};
+    const code=level=='high'&&(routeMode=='left'||routeMode=='right'),sig=JSON.stringify(grid)+legSel,old=run.plan;
+    const home0=grid.findIndex(c=>c&&c.id=='start_tile');
+    if(code&&old?.code!=routeMode&&home0>=0){
+      const gen=codeSim(home0);run.i=home0;
+      run.plan={code:routeMode,gen,home:home0,hist:[],list:[],legs:[],n:0,t:0};
+      run.plan.list.push(advance(run.plan).value);
     }
-    const{list}=run.plan,count=t=>list.filter(x=>x.type==t).length;
-    legs=run.plan.legs;
+    else if(!code&&old?.sig!=sig){
+      // ท่าที่กำลังทำอยู่ให้ทำต่อจนจบ แล้วค่อยใช้เส้นทางใหม่ หุ่นจะได้ไม่วาร์ป
+      let carry=old?.list[old.n],t=carry?old.t:0;
+      if(!carry||carry.type=='wait'||carry.type=='flag'||!t||!grid[carry.i]||grid[carry.i].id=='tile_black_hole')carry=null,t=0;
+      else if(carry.type=='move'&&!canGo(grid,carry.i,STEP.indexOf(carry.j-carry.i))){ // ทางถูกปิด: ถอยกลับช่องเดิม
+        carry={...carry,i:carry.j,j:carry.i,say:'ทางปิด ถอยกลับ'};t=Math.max(0,DUR.move-t);
+      }
+      const home=grid.findIndex(c=>c&&c.id=='start_tile');
+      if(carry){run.i=carry.type=='move'?carry.j:carry.i;run.h=carry.type=='turn'?carry.to:carry.h}
+      if(run.i!=null){legSel=-1;const c=grid[run.i];if(c?.id.startsWith('tile_cp')&&!isDone(c))run.done.add(c)}
+      // กำลังปล่อยกล่องค้างอยู่ ไม่ต้องวางแผนปล่อยซ้ำ
+      const busy=carry?.type=='drop'&&!isDone(grid[carry.i])?grid[carry.i]:null;
+      if(busy)run.done.add(busy);
+      const start=run.i??home;
+      let path=route(grid),shown=path,roam=false;
+      if(!path&&start>=0&&grid[start]&&grid[start].id!='tile_black_hole'&&!run.complete){
+        const e=explore(grid,start,run.h);
+        if(e.path.length>1){path=e.path;shown=path.slice(0,e.goal);roam=true}
+      }
+      const found=shown?splitLegs(grid,shown):[];
+      if(legSel>=found.length||roam)legSel=-1;
+      let list=path?actions(grid,path).filter(x=>legSel<0||x.leg==legSel):[];
+      if(busy)run.done.delete(busy);
+      if(carry)list.unshift({...carry,leg:list[0]?.leg??0});
+      if(level=='mid')label(grid,list,run.drops.length);
+      if(!list.length&&start>=0)list=[{type:'wait',leg:0,i:start,h:run.h,say:run.complete?'จบภารกิจ':path?'ถึงแล้ว':'หุ่นถูกปิดล้อม ลองย้ายแผ่น'}];
+      run.plan={sig:JSON.stringify(grid)+legSel,legs:found,list,n:0,t,roam};
+    }
+    if(run.plan?.roam)$('status').textContent+=' • บางจุดยังไปไม่ถึง หุ่นเดินสำรวจต่อ';
+    const list=run.plan?.list||[],count=t=>list.filter(x=>x.type==t).length;
+    legs=run.plan?.legs||[];
     drawRoute(grid,legs);
+    V3?.path(pathSegs(legs));
     if(list.length){
-      $('status').textContent+=' • วิ่ง '+count('move')+' ช่อง เลี้ยว/กลับตัว '+count('turn')+' ครั้ง';
+      if(!code)$('status').textContent+=' • วิ่ง '+count('move')+' ช่อง เลี้ยว/กลับตัว '+count('turn')+' ครั้ง';
       $('player').hidden=false;
       animate($('route').firstElementChild,list);
     }
   }
   tabs('legs',legs.length?[...legs.map((l,n)=>[n,(n+1)+'. '+l.label]),[-1,'ดูทุกช่วง']]:[],legSel,v=>{legSel=v;run=null;fresh=true;render()});
   [...($('legs').children||[])].forEach((b,n)=>{if(n<legs.length)b.style.borderLeft='10px solid '+legColor(grid,legs[n],n)});
+  if(level=='high'&&routeMode!='off'&&grid.some(Boolean))
+    tabs('legs',[['auto','ตามหุ่น'],...hiPhases.map(n=>[n,'ช่วง '+(n+1)]),[-1,'ดูทั้งหมด']],hiSel??'auto',v=>{hiSel=v=='auto'?null:v;render()});
   $('rot').disabled=$('del').disabled=sel==null;
   fresh=false;
+  showCode();
 }
+// สร้างโค้ด Arduino ของหุ่นระดับกลางจากเส้นทาง โดยเริ่มจาก START เสมอ
+// ติดป้ายคำสั่งให้แต่ละท่า: tok = ข้อความในโค้ด, cmd = ป้ายบนภาพ 3D, box = ลำดับฟังก์ชัน
+function label(g,list,base){
+  let run1=[];
+  // ช่องตะเกียบ/สะพาน ใช้ระยะทางจริงแทนจำนวนช่อง [สปีด, ซม.ต่อช่อง] ค่าคร่าวๆ แก้ได้
+  const SPECIAL={tile_bumps:[25,30],tile_bridge:[30,30]};
+  const flush=()=>{const s=SPECIAL[run1[0]?.kind];run1.forEach((a,k)=>{const c=s?(a.dir=='F'?'FF_CM(':'BB_CM(')+s[0]+','+s[1]*run1.length+');':a.dir+run1.length;a.tok=k?'':c;a.cmd=c+(run1.length>1?' ('+(k+1)+'/'+run1.length+')':'')});run1=[]};
+  for(const a of list){
+    a.box=base+a.leg;
+    if(a.type=='move'){a.dir=a.h==STEP.indexOf(a.j-a.i)?'F':'B';a.kind=['tile_bridge','tile_bumps'].find(id=>g[a.i]?.id==id||g[a.j]?.id==id)||'';
+      if(run1.length&&(run1[0].kind!=a.kind||run1[0].dir!=a.dir||run1[0].box!=a.box))flush();run1.push(a);continue}
+    flush();
+    if(a.type=='turn'){const r=(a.to-a.from+4)%4;a.tok=a.cmd=(g[a.i]&&walls(g[a.i])[a.from]?'SF ':'')+(r==1?'R':r==3?'L':'R R')}
+    else a.tok=a.cmd=a.type=='drop'?(a.back?'DB':'DF'):'';
+  }
+  flush();
+}
+function inoCode(g){
+  if(level!='mid')return'';
+  const keep=run;let list=[];
+  try{run=newRun();const path=route(g);if(path)list=actions(g,path)}finally{run=keep}
+  label(g,list,0);
+  const boxes=[];
+  for(const a of list)if(a.tok)(boxes[a.box]||=[]).push(a.tok);
+  const drops=list.filter(a=>a.type=='drop').length;
+  return boxes.map((c,i)=>'void '+(i<drops?'Box'+(i+1):'EndMission')+'() {\n  '+c.join(' ')+'\n}').filter(Boolean).join('\n\n');
+}
+function showCmd(a){
+  let el=document.getElementById('cmd');
+  if(!el){el=document.createElement('div');el.id='cmd';document.getElementById('v3').append(el)}
+  el.hidden=!(level=='mid'&&a?.cmd);
+  if(!el.hidden)el.textContent=(a.box<4?'Box'+(a.box+1):'EndMission')+' ▸ '+a.cmd;
+}
+function showCode(){
+  const t=grid.some(Boolean)?inoCode(grid):'';
+  $('inobox').hidden=!t;$('ino').textContent=t;$('copyino').textContent='คัดลอกโค้ด';
+}
+const past=[];
+const state=()=>({g:JSON.stringify(grid),level,grade,custom,c:COLS,r:ROWS});
+function snap(s=state()){past.push(s);if(past.length>50)past.shift();$('undo').disabled=false}
+$('undo').onclick=()=>{const p=past.pop();if(!p)return;$('undo').disabled=!past.length;
+  const changed=p.level!=level;level=p.level;grade=p.grade;custom=p.custom;setSize(p.c,p.r);grid=JSON.parse(p.g);run=null;if(changed)load();
+  run=null;sel=pick=null;legSel=-1;fresh=true;modes();render()};
 function tap(i){
+  if(pick?remaining(pick)>0:sel!=null&&sel!=i)snap();
   if(pick){if(remaining(pick)>0)grid[i]={id:pick,rot:0};if(remaining(pick)<1)pick=null}
   else if(sel==null){if(grid[i])sel=i}
-  else{if(sel!=i)[grid[i],grid[sel]]=[grid[sel],grid[i]];sel=null}
+  else{if(sel!=i){[grid[i],grid[sel]]=[grid[sel],grid[i]];[grid[i],grid[sel]].forEach(c=>c&&delete c.manual)}sel=null}
   render();
 }
+document.getElementById('copyino').onclick=e=>{
+  const b=e.target,pick=()=>{document.querySelector('#inobox details').open=true;getSelection().selectAllChildren(document.getElementById('ino'));b.textContent='กดค้างเพื่อคัดลอก'};
+  navigator.clipboard?navigator.clipboard.writeText(document.getElementById('ino').textContent).then(()=>b.textContent='คัดลอกแล้ว ✓',pick):pick();
+};
 function tabs(box,list,cur,set){
   $(box).replaceChildren(...list.map(([v,label])=>{const b=document.createElement('button');b.textContent=label;b.className=v==cur?'on':'';b.onclick=()=>set(v);return b}));
 }
 function modes(){
-  tabs('levels',[['mid','ระดับกลาง'],['high','ระดับสูง']],level,v=>{level=v;load();preset()});
-  tabs('grades',[['p','ประถม'],['l','ม.ต้น'],['u','ม.ปลาย']],grade,v=>{grade=v;preset()});
+  tabs('levels',[['mid','ระดับกลาง'],['high','ระดับสูง'],['custom','✏️ สร้างสนามเอง']],custom?'custom':level,v=>{
+    if(v==(custom?'custom':level))return;snap();
+    if(v=='custom')return enterCustom();
+    custom=false;setSize(8,4);level=v;grid=Array(N).fill(null);run=null;load();preset()});
+  tabs('robots',[['mid','หุ่นระดับกลาง'],['high','หุ่นระดับสูง']],level,v=>{if(v==level)return;snap();level=v;run=null;load();modes();render()});
+  $('size').replaceChildren(...[['กว้าง',0,12],['ยาว',1,10]].flatMap(([name,k,max])=>{
+    const v=k?ROWS:COLS,el=t=>{const e=document.createElement('b');e.textContent=t;return e};
+    const btn=(t,d)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-label',(d>0?'เพิ่ม':'ลด')+name);b.disabled=v+d<2||v+d>max;b.onclick=()=>resize(k?COLS:v+d,k?v+d:ROWS);return b};
+    return[el(name),btn('−',-1),el(v),btn('+',1)]}));
+  for(const[id,show]of[['grades',!custom],['starts',!custom],['robots',custom],['size',custom]]){$(id).hidden=$(id).previousElementSibling.hidden=!show}
+  $('rand').hidden=custom;$('stockbox').hidden=custom;
+  tabs('grades',[['p','ประถม'],['l','ม.ต้น'],['u','ม.ปลาย']],grade,v=>{if(v==grade)return;snap();grade=v;preset()});
 }
 function starts(){
   tabs('starts',[['random','สุ่มจุด START'],['corner','START มุมซ้ายล่าง']],startMode,v=>{startMode=v;try{localStorage.setItem('TileStock_start',v)}catch(e){}starts()});
@@ -507,6 +921,18 @@ function cell(k){
   const drop={g:'green',b:'blue',y:'yellow',r:'red'}[kind];
   const list=kind=='s'?[D.start_tile]:drop?[D['drop_'+(level=='mid'?'green':drop)]]:T.filter(t=>kind=='c'?t.id.startsWith('tile_cp'):/edge|corner|parallel|box|plain/.test(t.id));
   for(const t of list)for(const rot of[0,90,180,270])if(walls({id:t.id,rot}).join('')==want)return{id:t.id,rot};
+}
+function setSize(c,r){COLS=c;ROWS=r;N=c*r;STEP=[-c,1,c,-1]}
+// สนามเปล่า: ขอบดำรอบนอก START มุมซ้ายล่าง
+const blank=()=>Array.from({length:N},(_,i)=>cell(i==N-COLS?'sRBL':[...'TRBL'].filter((x,d)=>border(i)[d]).join('')));
+function enterCustom(){
+  custom=true;let v=null;try{v=JSON.parse(localStorage.getItem('TileStock_custom'))}catch(e){}
+  setSize(v?.c||6,v?.r||4);grid=v?.g||blank();run=null;sel=pick=null;legSel=-1;hiSel=null;fresh=true;modes();render();
+}
+function resize(c,r){
+  snap();const old=grid,w=COLS,h=ROWS,clean=JSON.stringify(old)==JSON.stringify(blank());setSize(c,r);
+  grid=blank();if(!clean)grid=grid.map((t,i)=>{const x=i%c,y=i/c|0;return x<w&&y<h?old[y*w+x]:t});
+  run=null;sel=null;legSel=-1;hiSel=null;modes();render();
 }
 function preset(){run=null;grid=PRESET[grade].split(/[ |]/).map(cell);sel=pick=null;legSel=-1;modes();render()}
 function reset(){run=null;grid=Array(N).fill(null);sel=pick=null;modes();render()}
@@ -544,18 +970,162 @@ function save(){
     fetch(API_URL,{method:'POST',body:JSON.stringify({key,level,stocks:stock})}).then(r=>r.json()).then(r=>r.ok?ok(r.message):fail(Error(r.message))).catch(fail);
   }else try{localStorage.setItem('TileStock_'+level,JSON.stringify(stock));ok('บันทึกสต๊อกในเครื่องแล้ว')}catch(e){fail(e)}
 }
-$('rand').onclick=()=>{try{run=null;const{g,borrowed}=generate();run=null;grid=g;sel=pick=null;legSel=-1;fresh=true;render(borrowed?'✅ สุ่มได้ แต่ต้องใช้แผ่นเปิดเกินสต๊อก '+borrowed+' แผ่น':'')}catch(e){render('⚠️ '+e)}};
-$('clear').onclick=reset;
-$('rot').onclick=()=>{const c=grid[sel];
-  if(c&&c.id=='tile_bridge'){const S=['13','02','01','12','23','03'];Object.assign(c,{open:[...S[(S.indexOf([...(c.open||[1,3])].sort().join(''))+1)%6]].map(Number)})}
+$('rand').onclick=()=>{try{const before=state();run=null;const{g,borrowed}=generate();snap(before);run=null;grid=g;sel=pick=null;legSel=-1;fresh=true;render(borrowed?'✅ สุ่มได้ แต่ต้องใช้แผ่นเปิดเกินสต๊อก '+borrowed+' แผ่น':'')}catch(e){render('⚠️ '+e)}};
+$('clear').onclick=()=>{if(grid.some(Boolean))snap();if(custom){run=null;grid=blank();sel=pick=null;render()}else reset()};
+$('rot').onclick=()=>{const c=grid[sel];if(c)snap();
+  const near=c&&c.id=='tile_bridge'?[0,1,2,3].filter(d=>bridgeNear(grid,sel,d)):[];
+  if(near.length==1){const{all,good}=bridgeExits(grid,sel,near[0]),l=good.length?good:all,cur=(c.open||[]).find(d=>d!=near[0]);if(all.length){c.open=[near[0],all[(all.indexOf(cur)+1)%all.length]];c.manual=true}}
+  else if(c&&c.id=='tile_bridge'){const S=['13','02','01','12','23','03'];Object.assign(c,{open:[...S[(S.indexOf([...(c.open||[1,3])].sort().join(''))+1)%6]].map(Number)})}
   else if(c)c.rot=(c.rot+90)%360;render()};
-$('del').onclick=()=>{grid[sel]=null;sel=null;render()};
+$('del').onclick=()=>{snap();grid[sel]=null;sel=null;render()};
 $('load').onclick=load;
 $('save').onclick=save;
 $('std').onclick=()=>{defaults();keep();stockInputs();render('คืนค่าสต๊อกเริ่มต้นแล้ว')};
 if(!cloud())$('load').hidden=$('save').hidden=true; // ในเครื่อง: บันทึกให้อัตโนมัติ
 const show=d=>{$('v3').hidden=!d;$('cam').hidden=!d;$('field').hidden=d;$('b3').className=d?'on':'';$('b2').className=d?'':'on'};
 $('b3').onclick=()=>show(true);$('b2').onclick=()=>show(false);
+</script>
+<style>
+#field .cell,#pal button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#field .cell,#pal button:not(:disabled){cursor:grab}
+.ghost{position:fixed;left:0;top:0;z-index:99;pointer-events:none}
+.ghost .cell{width:100%;border-style:solid;border-color:#14110f;box-shadow:0 14px 24px #0006;transition:transform .15s,opacity .15s;animation:lift .22s ease-out}
+.ghost.out .cell{opacity:.55;transform:scale(.75) rotate(-12deg);outline:3px dashed #e0242f}
+#field .cell.from{background:#ffc4c4!important;box-shadow:inset 0 0 0 2px #e57373!important;border-color:transparent!important}
+#field .cell.from>*{visibility:hidden}
+#field .cell.over{outline:4px solid var(--go);outline-offset:-4px;z-index:2;animation:wig .5s ease-in-out infinite alternate}
+.ring{position:fixed;z-index:98;pointer-events:none;border:3px solid var(--go);border-radius:8px}
+@keyframes lift{from{transform:scale(.85)}60%{transform:scale(1.18)}}
+@keyframes wig{to{filter:brightness(.85)}}
+@media(prefers-reduced-motion:reduce){.ghost .cell,#field .cell.over{animation:none;transition:none}}
+#field .cell:has(i),#pal button:not(:disabled){touch-action:none}
+#lock #pal button:not(:disabled){touch-action:pan-x}
+</style>
+<script>
+(()=>{
+let d=null,eat=false;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cells=()=>[...$('field').querySelectorAll(':scope>.cell')];
+// ช่องที่ใกล้จุดกลางแผ่นที่ลากที่สุด (ร่องระหว่างช่องและขอบสนามไม่นับว่าออกนอกสนาม)
+function hit(x,y){
+  let best=-1,min=Infinity;
+  cells().forEach((c,i)=>{const r=c.getBoundingClientRect(),k=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(k<min&&k<r.width*.95){min=k;best=i}});
+  return best;
+}
+const anim=(e,k,t=300)=>calm?null:e.animate(k,{duration:t,easing:'cubic-bezier(.2,.8,.3,1.3)'});
+function lift(){
+  d.on=true;const src=d.from!=null?d.el:d.el.querySelector('.cell');
+  if(d.from==null)show(false);
+  const w=(cells()[0]||src).getBoundingClientRect().width;
+  d.g=document.createElement('div');d.g.className='ghost';d.g.style.width=w+'px';
+  const c=src.cloneNode(true);c.classList.remove('sel','pop','pal');c.style.animationDelay='';
+  if(d.from==null){c.textContent='';tile({id:d.id,rot:0},c)}
+  d.g.append(c);document.body.append(d.g);d.w=w;
+  if(d.from!=null)d.el.classList.add('from');
+  navigator.vibrate?.(15);move(d.x,d.y);
+}
+function move(x,y){
+  const tilt=calm?0:Math.max(-14,Math.min(14,(x-d.x)*1.5));d.x=x;d.y=y;
+  d.g.style.transform=`translate(${x-d.w/2}px,${y-d.w*(d.touch?1.1:.5)}px) rotate(${tilt}deg)`;
+  const i=hit(x,d.touch?y-d.w*.6:y);
+  cells().forEach((c,j)=>c.classList.toggle('over',i==j));d.to=i;
+  d.g.classList.toggle('out',i<0&&d.from!=null);
+}
+function ring(e){
+  if(calm)return;const r=e.getBoundingClientRect(),o=document.createElement('div');o.className='ring';
+  Object.assign(o.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.append(o);
+  o.animate([{transform:'scale(.8)',opacity:1},{transform:'scale(1.7)',opacity:0}],450).onfinish=()=>o.remove();
+}
+function drop(){
+  const{from,to,id,g}=d;
+  if(to>=0&&from!=to){
+    if(from==null){if(remaining(id)<1)return;snap();grid[to]={id,rot:0}}
+    else{snap();[grid[to],grid[from]]=[grid[from],grid[to]];[grid[to],grid[from]].forEach(c=>c&&delete c.manual)}
+  }else if(to<0&&from!=null){
+    snap();grid[from]=null;
+  }else return;
+  const old=from!=null&&to>=0?cells()[to].getBoundingClientRect():null;
+  pick=sel=null;render();navigator.vibrate?.(8);
+  if(to>=0){
+    const c=cells()[to];anim(c,[{transform:'scale(1.3)'},{transform:'scale(.9)'},{transform:'none'}]);ring(c);
+    if(old&&grid[from]){const n=cells()[from],r=n.getBoundingClientRect();n.style.zIndex=3;
+      anim(n,[{transform:`translate(${old.left-r.left}px,${old.top-r.top}px)`},{transform:'none'}],350)}
+  }else{
+    const p=g.cloneNode(true);document.body.append(p);const a=anim(p.firstChild,[{transform:'none',opacity:1},{transform:'scale(0) rotate(200deg)',opacity:0}]);
+    a?a.onfinish=()=>p.remove():p.remove();
+  }
+}
+function end(ok){
+  if(!d)return;clearTimeout(d.timer);
+  if(d.on){eat=true;setTimeout(()=>eat=false,50);cells().forEach(c=>c.classList.remove('over','from'));if(ok)drop();d.g.remove()}
+  d=null;
+}
+addEventListener('pointerdown',e=>{
+  if(d||e.button)return;
+  const c=e.target.closest('#field .cell'),p=e.target.closest('#pal button');
+  const from=c?cells().indexOf(c):null;
+  if(!(c&&grid[from])&&!(p&&!p.disabled))return;
+  d={el:c||p,from,id:p?.dataset.t,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pid:e.pointerId,touch:e.pointerType=='touch',to:-1};
+  if(d.touch){e.target.releasePointerCapture?.(e.pointerId);if(from!=null)d.timer=setTimeout(lift,220)}
+});
+addEventListener('pointermove',e=>{
+  if(!d||e.pointerId!=d.pid)return;
+  if(d.on)return move(e.clientX,e.clientY);
+  const far=Math.hypot(e.clientX-d.x,e.clientY-d.y);
+  if(far>6)lift();
+});
+addEventListener('pointerup',e=>{if(d&&e.pointerId==d.pid){
+  if(d.touch&&d.from!=null&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<=6){const i=d.from;end(false);eat=false;tap(i);eat=true;setTimeout(()=>eat=false,50);return}
+  if(d.on)move(e.clientX,e.clientY);end(true)}});
+addEventListener('pointercancel',()=>end());
+addEventListener('keydown',e=>{if(e.key=='Escape')end()});
+addEventListener('touchstart',e=>{const c=e.target.closest?.('#field .cell');if(c&&grid[cells().indexOf(c)]&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('touchmove',e=>{
+  const t=e.touches[0],inPal=e.target.closest?.('#lock #pal');
+  const sideways=d&&!d.on&&inPal&&Math.abs(t.clientX-d.x)>Math.abs(t.clientY-d.y);
+  if(sideways)return end();
+  if(d||(e.target.closest?.('#lock')&&!inPal))e.preventDefault();
+},{passive:false});
+addEventListener('contextmenu',e=>{if(d)e.preventDefault()});
+addEventListener('dragstart',e=>{if(d)e.preventDefault()});
+addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault()}},true);
+})();
+</script>
+<style>
+#lockbtn{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:80;min-height:48px;padding:0 18px;border-radius:24px;box-shadow:0 4px 14px #0005;background:#1d1d1f;color:#fff;font-weight:700}
+html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
+#lock{position:fixed;inset:0;z-index:90;background:#f2f2f4;color:#1d1d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));overflow:hidden;touch-action:none}
+#lock>*{flex:none;max-width:100%;margin:0}
+#lock #field{box-sizing:border-box}
+#lock #field .cell{touch-action:none}
+#lock #pal{display:flex;width:100%;overflow-x:auto;touch-action:pan-x}
+#lock #pal button{flex:0 0 76px;touch-action:pan-x}
+#lock #lockbtn{position:static}
+#lock .row>span{display:none}
+</style>
+<script>
+(()=>{
+const btn=document.createElement('button');btn.id='lockbtn';btn.type='button';
+const label='🔒 จัดวางแบบล็อกจอ';btn.textContent=label;document.body.append(btn);
+let back=[],box=null,was3d=false;
+function fit(){if(box)$('field').style.width=Math.min(innerWidth-16,Math.max(240,(innerHeight-330)*COLS/ROWS))+'px'}
+btn.onclick=()=>{
+  if(box){
+    back.forEach(([e,m])=>m.replaceWith(e));back=[];$('field').style.width='';
+    document.body.append(btn);box.remove();box=null;btn.textContent=label;
+    document.documentElement.classList.remove('locked');show(was3d);return;
+  }
+  was3d=!$('v3').hidden&&$('field').hidden;show(false);
+  box=document.createElement('div');box.id='lock';
+  for(const e of[$('undo').parentNode,$('status'),$('field'),$('rot').parentNode,$('pal')]){
+    const m=document.createComment('');e.before(m);back.push([e,m]);box.append(e);
+  }
+  box.append(btn);btn.textContent='✓ เสร็จแล้ว';document.body.append(box);
+  document.documentElement.classList.add('locked');fit();
+};
+addEventListener('resize',fit);
+$('rand').addEventListener('click',fit);
+})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -564,7 +1134,7 @@ const V3=(()=>{
   let R;try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){wrap.hidden=$('views').hidden=true;return null}
   R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
   wrap.prepend(R.domElement);
-  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,80),V=THREE.Vector3;
+  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200),V=THREE.Vector3;
   S.add(new THREE.HemisphereLight(0xffffff,0x52665c,.55));
   const sun=new THREE.DirectionalLight(0xfff2dd,.55);sun.position.set(-3,8,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-6,right:6,top:5,bottom:-5});sun.shadow.bias=-.0005;S.add(sun);
@@ -574,12 +1144,26 @@ const V3=(()=>{
   const cyl=(p,r,l,c,x,y,z)=>put(p,new THREE.CylinderGeometry(r,r,l,24),c,x,y,z);
   const sprite=(text,bg,fg)=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,128);g.fillStyle=fg;g.font='bold 58px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,66);return new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c)})};
   const startMat=sprite('START','#e0242f','#fff'),lcd=sprite('PT','#10151c','#3fe0c5');
-  box(S,9,.2,5,'#2f5d50',0,-.16,0);
+  const table=new THREE.Group();S.add(table);let size='';
+  function setTable(){
+    if(size==COLS+'x'+ROWS)return;size=COLS+'x'+ROWS;table.children.forEach(m=>m.geometry.dispose());table.clear();
+    box(table,COLS+1,.2,ROWS+1,'#79c9a6',0,-.16,0);box(table,COLS,.04,ROWS,'#d5d8d4',0,-.045,0);
+    for(const a of[-1,1])for(const b of[-1,1])box(table,.18,2.1,.18,'#24483d',a*(COLS/2-.2),-1.31,b*(ROWS/2-.2));
+    put(table,new THREE.PlaneGeometry(COLS+5,ROWS+5),'#3a3f45',0,-2.36,0).rotation.x=-Math.PI/2;
+    const r=Math.max(COLS,ROWS)/2+2;Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r});sun.shadow.camera.updateProjectionMatrix();
+  }
   const H=.17,DIR=[[0,-1],[1,0],[0,1],[-1,0]],field=new THREE.Group(),dropped=new THREE.Group(),bot=new THREE.Group();S.add(field,dropped,bot);
   const at=i=>[i%COLS-(COLS-1)/2,(i/COLS|0)-(ROWS-1)/2];
   let cells=[],low=[];
+  const wood=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');g.fillStyle='#d3a061';g.fillRect(0,0,64,256);
+    for(let k=0;k<700;k++){g.fillStyle=Math.random()<.5?'#a8743c':'#e8bf85';g.fillRect(Math.random()*64,Math.random()*256,1+Math.random()*2,3+Math.random()*16)}
+    const t=new THREE.CanvasTexture(c);return new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.01,roughness:.95,flatShading:true})})();
   // ความสูงพื้นของช่อง i ที่ตำแหน่ง (u,v) เทียบกลางช่อง
-  const rise=(i,u,v)=>{if(!cells[i]||cells[i].id!='tile_bridge')return 0;const d=low[i];return d==null?H:H*Math.min(1,Math.max(0,.5-(u*DIR[d][0]+v*DIR[d][1])))};
+  const height=(r,u,v)=>{if(!r)return 1;const[a,b]=r,A=DIR[a],B=DIR[b];let t;
+    if((a+2)%4==b)t=.5+u*B[0]+v*B[1];
+    else{const x=(A[0]+B[0])/2-u,y=(A[1]+B[1])/2-v;t=Math.hypot(x,y)<.01?.5:Math.atan2(x*A[0]+y*A[1],x*B[0]+y*B[1])/(Math.PI/2)}
+    t=Math.min(1,Math.max(0,t));return r[2]?1-Math.abs(2*t-1):1-t};
+  const rise=(i,u,v)=>cells[i]&&cells[i].id=='tile_bridge'?H*height(low[i],u,v):0;
   function slab(i,w,h,d,c,u,y,v){
     const g=new THREE.BoxGeometry(w,h,d),p=g.attributes.position,[x,z]=at(i);
     for(let k=0;k<p.count;k++){const a=p.getX(k)+u,b=p.getZ(k)+v;p.setXYZ(k,a,p.getY(k)+y+rise(i,a,b),b)}
@@ -587,16 +1171,17 @@ const V3=(()=>{
   }
   // ชิ้นสะพาน: พื้นล่างติดสนาม ผิวบนลาดตามความสูง
   function deck(i){
-    const g=new THREE.BoxGeometry(1,1,1),p=g.attributes.position,[x,z]=at(i);
+    const g=new THREE.BoxGeometry(1,1,1,16,1,16),p=g.attributes.position,[x,z]=at(i);
     for(let k=0;k<p.count;k++){const a=p.getX(k),b=p.getZ(k);p.setY(k,p.getY(k)>0?rise(i,a,b)+.002:-.06)}
     g.computeVertexNormals();
     const side=mat('#b9804a'),top=mat(low[i]==null?'#ffffff':'#e9eeec');
     const m=new THREE.Mesh(g,[side,side,top,side,side,side]);m.position.set(x,0,z);m.castShadow=m.receiveShadow=true;field.add(m);
-    const d=low[i];if(d!=null)for(const t of[-.3,-.1,.1,.3]){const[a,b]=DIR[d];slab(i,a?.022:.8,.006,a?.8:.022,'#aeb8b4',a*t,.003,b*t)}
+    const r=low[i],d=r&&r[1];if(r&&(r[0]+2)%4==d)for(const t of[-.3,-.1,.1,.3]){const[a,b]=DIR[d];slab(i,a?.022:.8,.006,a?.8:.022,'#aeb8b4',a*t,.003,b*t)}
   }
   function build(g){
     cells=g;field.children.forEach(m=>m.geometry.dispose());field.clear();dropped.children.forEach(m=>m.geometry.dispose());dropped.clear();
-    low=g.map((c,i)=>c&&c.id=='tile_bridge'?(c.open||[1,3]).find(d=>{const x=g[i+STEP[d]];return !x||x.id!='tile_bridge'}):null);
+    low=g.map((c,i)=>{if(!c||c.id!='tile_bridge')return null;const o=c.open||[1,3],j=o.filter(d=>!border(i)[d]&&g[i+STEP[d]]?.id=='tile_bridge');
+      return j.length>1?null:j.length?[j[0],o.find(d=>d!=j[0]),false]:[o[0],o[1],true]});
     g.forEach((c,i)=>{
       if(c&&c.id=='tile_bridge')deck(i);else slab(i,.99,.06,.99,c?'#f7f7f4':'#6f8f83',0,-.03,0);
       if(!c)return;
@@ -606,82 +1191,261 @@ const V3=(()=>{
       if(t.color){const d=DIR[(3+c.rot/90)%4];slab(i,d[0]?.46:.92,.008,d[0]?.92:.46,t.color,d[0]*.23,.004,d[1]*.23)}
       else if(c.id.startsWith('tile_cp'))cyl(field,.09,.012,'#ffd500',x,.007,z);
       else if(c.id=='tile_black_hole')slab(i,c.rot%180?.99:.67,.01,c.rot%180?.67:.99,'#171412',0,.005,0);
-      else if(c.id=='tile_bumps')for(let k=-3;k<=3;k++){const m=cyl(field,.014,.98,'#d9a15a',x,.014,z);if(c.rot%180){m.rotation.z=Math.PI/2;m.position.z+=k*.11}else{m.rotation.x=Math.PI/2;m.position.x+=k*.11}}
+      else if(c.id=='tile_bumps')for(let k=-4;k<=4;k++){
+        const j=Math.sin((i+1)*(k+5)*7.3),m=put(field,new THREE.CylinderGeometry(.015+j*.003,.015-j*.003,.98,7),wood,x,.015+j*.003,z);
+        if(c.rot%180){m.rotation.z=Math.PI/2;m.position.z+=k*.11;m.rotation.y=j*.025}else{m.rotation.x=Math.PI/2;m.position.x+=k*.11;m.rotation.z=j*.025}
+      }
       else if(c.id=='start_tile')slab(i,.72,.008,.72,startMat,0,.006,0);
     });
     const s=g.findIndex(c=>c&&c.id=='start_tile');bot.visible=s>=0;
     if(s>=0){const w=walls(g[s]);pose(s%COLS+.5,(s/COLS|0)+.5,Math.max(0,w.indexOf(0)))}
   }
   let cubes=[],flag;
+  // หุ่นระดับกลางตามแบบ PT Robotics: หน้า = +x, ขวา = +z
+  const canvasMat=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c)})};
+  const text=(g,t,x,y,size,color)=>{g.fillStyle=color;g.font='bold '+size+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)};
+  const logo=canvasMat(256,192,g=>{g.fillStyle='#0d1830';g.fillRect(0,0,256,192);g.lineWidth=14;g.lineCap=g.lineJoin='round';for(const[c,d]of[['#3fe0c5','M76 62H128M102 36V88'],['#ffd23f','M128 112V32H160C196 32 196 82 160 82H144']]){g.strokeStyle=c;g.stroke(new Path2D(d))}text(g,'PT ROBOTICS',128,156,28,'#fff')});
+  const volt=canvasMat(128,64,g=>{g.fillStyle='#220607';g.fillRect(0,0,128,64);text(g,'8.40',64,34,44,'#ff3b30')});
+  const flat=(p,w,d,m,x,y,z)=>{const q=put(p,new THREE.PlaneGeometry(w,d),m,x,y,z);q.rotation.set(-Math.PI/2,0,-Math.PI/2);return q};
+  function cable(pts){
+    const c=new THREE.CatmullRomCurve3(pts.map(p=>new V(...p))),f=c.computeFrenetFrames(80);
+    ['#f28c12','#1b1b1d'].forEach((color,k)=>{
+      const q=[];for(let i=0;i<=80;i++){const a=i*.8+k*Math.PI;q.push(c.getPointAt(i/80).addScaledVector(f.normals[i],Math.cos(a)*.009).addScaledVector(f.binormals[i],Math.sin(a)*.009))}
+      put(bot,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q),160,.008,6),color,0,0,0);
+    });
+  }
+  let wheels=[],lastV='';
+  function wheelSet(hub){
+    const blue='#1d4fd1';
+    const silver={metalness:.7,roughness:.35};wheels=[];
+    for(const x of[-.175,.175])for(const z of[-.235,.235]){
+      const side=Math.sign(z),w=new THREE.Group();w.position.set(x,.098,z);w.userData.side=side;bot.add(w);wheels.push(w);
+      cyl(w,.092,.082,'#c9202a',0,0,0).rotation.x=Math.PI/2;
+      for(const e of[-.038,.038])put(w,new THREE.TorusGeometry(.087,.008,8,32),'#dc2630',0,0,e);
+      for(let k=0;k<4;k++){const q=k*Math.PI/2+Math.PI/4;cyl(w,.008,.004,'#30343a',Math.cos(q)*.038,Math.sin(q)*.038,side*.048).rotation.x=Math.PI/2}
+      cyl(w,.062,.006,hub,0,0,side*.044).rotation.x=Math.PI/2;
+      put(w,new THREE.TorusGeometry(.053,.005,8,32),'#e4e6e8',0,0,side*.047);box(w,.03,.006,.003,'#8d9298',0,0,side*.058);
+      cyl(w,.011,.012,'#9aa0a6',0,0,side*.05,).rotation.x=Math.PI/2;
+      // มอเตอร์ 16GA: ห้องเกียร์ + กระป๋องมอเตอร์ + ขายึด
+      box(bot,.066,.066,.045,'#b9bec4',x,.098,side*.168,silver);
+      cyl(bot,.031,.11,'#d2d5d8',x,.098,side*.09).rotation.x=Math.PI/2;
+      box(bot,.1,.02,.07,blue,x,.138,side*.155);
+    }
+  }
+  // หุ่นระดับสูง: หัว (+x) = ชุดปล่อยกล่อง, ท้าย = เซอร์โวธง
+  let horns={};
+  const dm=canvasMat(128,128,g=>{g.fillStyle='#3a3d42';g.fillRect(0,0,128,128);text(g,'DM',64,64,56,'#fff')});
+  function highBody(cube){
+    const white='#f6f6f2',dark='#1c1e22',green='#1f9d57',teal='#1fb8c4',blue='#1d4fd1';
+    // แผ่นแชสซีขาวเจาะรู
+    const sh=new THREE.Shape([[-.31,-.19],[-.25,-.19],[-.22,-.13],[.22,-.13],[.25,-.19],[.31,-.19],[.31,.19],[.25,.19],[.22,.13],[-.22,.13],[-.25,.19],[-.31,.19]].map(a=>new THREE.Vector2(...a)));
+    for(let x=-.18;x<.19;x+=.045)for(const z of[-.09,-.045,0,.045,.09]){const h=new THREE.Path();h.absarc(x,z,.009,0,Math.PI*2,true);sh.holes.push(h)}
+    for(const y of[.072,.158]){const m=put(bot,new THREE.ExtrudeGeometry(sh,{depth:.014,bevelEnabled:false}),white,0,y,0);m.rotation.x=Math.PI/2;if(y>.1){m.scale.x=.84;m.position.x=-.05}}
+    wheelSet('#b9bec4');
+    for(const x of[-.13,.13])for(const z of[-.11,.11])cyl(bot,.012,.075,white,x,.11,z);
+    // แบตน้ำเงินฉลากเหลืองใต้ท้อง
+    box(bot,.15,.06,.25,blue,0,.095,0);box(bot,.11,.004,.2,'#f2c318',0,.063,0);
+    // เซนเซอร์เขียว 4 มุม และเซนเซอร์หน้า
+    for(const x of[-.3,.3])for(const z of[-.215,.215]){box(bot,.06,.012,.05,green,x,.075,z);cyl(bot,.012,.035,dark,x,.052,z);box(bot,.022,.006,.022,'#7fd4ff',x,.034,z,{emissive:'#2aa8ff'})}
+    box(bot,.02,.03,.12,dark,.315,.07,0);for(const z of[-.03,.03])cyl(bot,.009,.006,'#8d9298',.327,.07,z).rotation.z=Math.PI/2;
+    // บอร์ด จอ เทอร์มินัล คอนเนกเตอร์
+    box(bot,.3,.014,.25,'#15402f',-.03,.19,0);
+    box(bot,.13,.035,.14,dark,-.03,.215,0);flat(bot,.125,.11,logo,-.03,.237,0);
+    for(let k=0;k<4;k++){const z=-.075+k*.05;box(bot,.035,.028,.042,white,.085,.21,z);box(bot,.022,.004,.03,'#777',.085,.226,z)}
+    for(let k=-3;k<=3;k++)box(bot,.028,.035,.022,green,-.03+k*.031,.214,-.112);
+    for(let k=-6;k<=6;k++)box(bot,.005,.022,.005,'#e0b84a',-.03+k*.013,.208,.112);
+    cyl(bot,.022,.025,blue,-.13,.21,.07);box(bot,.04,.05,.03,'#c81e1e',-.16,.22,-.06);box(bot,.04,.05,.03,'#f2c318',-.16,.22,-.025);
+    // ลูกบิดขาว 3 แฉกหน้าหุ่น + แผ่นดำใต้หัว
+    for(const z of[-.215,.215]){for(let k=0;k<3;k++){const q=new THREE.Group();q.position.set(.3,.105,z);q.rotation.y=k*Math.PI*2/3;bot.add(q);box(q,.036,.012,.016,white,.016,0,0)}cyl(bot,.012,.018,'#9aa0a6',.3,.108,z)}
+    box(bot,.07,.012,.34,'#151619',.285,.052,0);
+    for(const z of[-.2,.2])box(bot,.08,.035,.045,white,.29,.058,z);
+    // จอยกบนแผ่นน้ำเงิน ลูกบิดสีฟ้า ปุ่มกด
+    box(bot,.155,.008,.15,blue,-.03,.228,0);
+    cyl(bot,.02,.045,'#1797e0',-.14,.22,.02);
+    for(const x of[-.15,-.11]){box(bot,.026,.014,.026,'#b9bec4',x,.205,.085);cyl(bot,.007,.012,dark,x,.217,.085)}
+    HIGH_BOX.forEach(([id,,z])=>{cube(id,D[id].color,.265,.135,Math.sign(z)*(Math.abs(z)<.1?.044:.124));cubes[cubes.length-1].scale.setScalar(.95)});
+    box(bot,.11,.014,.36,white,.265,.09,0);box(bot,.012,.1,.36,white,.212,.14,0);
+    for(const z of[-.17,0,.17])box(bot,.11,.11,.012,white,.265,.14,z);
+    box(bot,.07,.018,.36,white,.24,.19,0);
+    // เซอร์โว 2 ตัว พร้อมแขนใบพัดสีฟ้า
+    horns={};
+    for(const side of[-1,1]){
+      const z=side*.085;box(bot,.07,.085,.085,dark,.25,.245,z);box(bot,.072,.022,.087,'#8d9298',.25,.245,z);
+      flat(bot,.05,.06,dm,.25,.289,z);
+      const h=new THREE.Group();h.position.set(.296,.262,z);bot.add(h);horns[side]=h;
+      cyl(h,.015,.02,teal,0,0,0).rotation.z=Math.PI/2;
+      for(let k=0;k<3;k++){const q=new THREE.Group();q.rotation.x=k*Math.PI*2/3;h.add(q);box(q,.008,.075,.016,teal,.006,.038,0)}
+    }
+    // เซอร์โวท้าย + ก้านขาว
+    box(bot,.075,.06,.085,dark,-.25,.2,0);cyl(bot,.014,.02,white,-.295,.21,0).rotation.z=Math.PI/2;
+    for(const z of[-.085,.085])cable([[.22,.28,z],[.16,.34,z*1.25],[.1,.3,z*1.45],[.07,.21,z*1.4]]);
+    for(let k=0;k<5;k++)for(const z of[-.085,.085]){const x=-.11+k*.036;box(bot,.028,.024,.03,white,x,.209,z);box(bot,.018,.003,.02,'#6b6f76',x,.222,z)}
+    for(const[k,c]of[[0,'#c81e1e'],[1,'#17181a']])put(bot,new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.16,.23,-.06+k*.02],[-.22,.29,-.1+k*.02],[-.19,.16,-.14]].map(a=>new V(...a))),24,.007,6),c,0,0,0);
+  }
+  function midBody(cube){
+    const white='#f6f6f2',blue='#1d4fd1',dark='#24262b',green='#1f9d57';
+    box(bot,.46,.022,.27,'#aab0b6',0,.075,0,{metalness:.35});
+    box(bot,.34,.055,.2,dark,0,.11,0);
+    box(bot,.42,.018,.3,'#1d2a33',0,.165,0);
+    wheelSet('#f6f6f2');
+    for(const x of[-.19,.19])for(const z of[-.12,.12]){cyl(bot,.008,.075,'#c9a23a',x*.9,.125,z);cyl(bot,.011,.008,'#8d9298',x*.9,.178,z)}
+    for(let k=-8;k<=8;k++)for(const z of[-.108,.108])box(bot,.005,.02,.005,'#e0b84a',k*.01,.182,z);
+    // ชุดเซนเซอร์สีน้ำเงินยื่นหน้า-หลัง พร้อมไฟ LED
+    for(const e of[-1,1])for(const z of[-.11,.11]){
+      box(bot,.11,.045,.05,blue,e*.265,.06,z);
+      box(bot,.03,.012,.035,dark,e*.29,.089,z);
+      box(bot,.035,.008,.035,'#7fd4ff',e*.29,.034,z,{emissive:'#2aa8ff'});
+    }
+    // พอร์ตด้านท้าย
+    for(const[z,w]of[[-.08,.06],[0,.05],[.065,.05]]){box(bot,.02,.05,w,'#c4c9ce',-.215,.13,z,{metalness:.6});box(bot,.004,.028,w*.7,'#111',-.227,.13,z)}
+    // จอ บอร์ด และเทอร์มินัล
+    box(bot,.17,.05,.19,dark,0,.2,0);box(bot,.15,.012,.185,'#1f5fbf',0,.232,0);flat(bot,.155,.12,logo,0,.24,0).rotation.z=Math.PI/2;
+    for(const z of[-.135,.135])for(let k=-2;k<=2;k++){box(bot,.028,.028,.02,k%2?white:green,k*.036,.19,z)}
+    for(const x of[-.11,.11])box(bot,.03,.035,.09,green,x,.19,0);
+    // หอใส่กล่องหน้า-หลัง
+    for(const[end,x]of[['front',.215],['back',-.215]]){
+      box(bot,.125,.02,.125,white,x,.103,0);
+      for(const a of[-.052,.052])for(const b of[-.052,.052])box(bot,.022,.39,.022,white,x+a,.3,b);
+      for(const[y,h]of[[.135,.055],[.485,.05]])for(const a of[-.056,.056]){box(bot,.13,h,.014,white,x,y,a);box(bot,.014,h,.13,white,x+a,y,0)}
+      for(let k=0;k<4;k++)cube(end,D.drop_green.color,x,.15+k*.084,0);
+    }
+    // จอวัดแรงดันท้ายขวา และกล่องเซนเซอร์ท้ายซ้าย
+    box(bot,.095,.055,.12,white,-.18,.205,.135);flat(bot,.09,.055,volt,-.18,.234,.135);
+    box(bot,.095,.08,.09,white,-.18,.215,-.12);box(bot,.05,.004,.05,'#20252c',-.18,.257,-.12);
+    cable([[.11,.19,-.09],[.13,.3,-.1],[.03,.35,-.12],[-.09,.32,-.11],[-.13,.19,-.08]]);
+    for(const[k,color]of[[0,'#c81e1e'],[1,'#17181a'],[2,'#c81e1e']]){const z=.105+k*.012;put(bot,new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.12,.18,z],[-.03,.25+k*.012,z+.035],[.08,.18,z]].map(p=>new V(...p))),24,.005,6),color,0,0,0)}
+  }
   function robot(){
     bot.traverse(o=>o.geometry?.dispose());bot.clear();cubes=[];const high=level=='high';
-    box(bot,.56,.035,.36,'#e8e8e4',0,.085,0);box(bot,.3,.03,.27,'#243a63',-.02,.17,0);
-    box(bot,.17,.03,.14,lcd,-.02,.2,0);
-    for(const x of[-.17,.11])for(const z of[-.23,.23]){const w=cyl(bot,.085,.08,'#d9222c',x,.085,z),h=cyl(bot,.05,.084,'#f4f4f4',x,.085,z);w.rotation.x=h.rotation.x=Math.PI/2}
-    for(const x of[-.29,.29])for(const z of[-.15,.15])box(bot,.06,.05,.08,'#1d4fd1',x,.08,z);
-    box(bot,.09,.05,.1,'#f4f4f4',-.1,.14,.16);box(bot,.07,.005,.05,'#8c1010',-.1,.168,.16);
-    const coil=put(bot,new THREE.TorusGeometry(.1,.013,8,24,Math.PI),'#f2a007',-.02,.18,-.11);
-    coil.rotation.y=0;
     const cube=(end,color,x,y,z)=>{const m=box(bot,.078,.078,.078,color,x,y,z);m.userData={end,y};cubes.push(m)};
-    if(high){
-      HIGH_BOX.forEach(([id,,z])=>cube(id,D[id].color,.27,.155,z*.82));
-      for(let k=-2;k<=2;k++)box(bot,.11,.14,.012,'#f4f4f4',.27,.17,k*.092);
-      for(const z of[-.09,.09]){box(bot,.08,.07,.11,'#3d3f45',.2,.28,z,{metalness:.4});box(bot,.03,.1,.025,'#f4f4f4',.29,.24,z)}
-    }else for(const[end,x,z]of[['front',.22,.07],['back',-.22,-.07]]){
-      for(const a of[-.055,.055])for(const b of[-.055,.055])box(bot,.016,.4,.016,'#fafafa',x+a,.3,z+b);
-      for(const y of[.11,.5])for(const a of[-.055,.055]){box(bot,.126,.022,.016,'#fafafa',x,y,z+a);box(bot,.016,.022,.126,'#fafafa',x+a,y,z)}
-      for(let k=0;k<4;k++)cube(end,D.drop_green.color,x,.15+k*.084,z);
-    }
-    flag=new THREE.Group();flag.position.set(-.25,.1,.12);box(flag,.012,.45,.012,'#999',0,.22,0);box(flag,.17,.11,.008,'#e6007e',.09,.39,0);flag.rotation.z=1.45;flag.visible=high;bot.add(flag);
+    if(high)highBody(cube);else midBody(cube);
+    flag=new THREE.Group();flag.position.set(-.325,.225,.02);flag.visible=high;bot.add(flag);
+    box(flag,.016,.024,.33,'#f6f6f2',0,0,-.15);cyl(flag,.017,.018,'#f6f6f2',0,0,-.315).rotation.z=Math.PI/2;
+    cyl(flag,.022,.022,'#f6f6f2',0,0,0).rotation.z=Math.PI/2;cyl(flag,.007,.028,'#9aa0a6',0,0,0).rotation.z=Math.PI/2;
   }
   let follow=false;
   function pose(px,py,h){
     bot.visible=true;
-    const i=(Math.floor(py)*COLS)+Math.floor(px),u=px-Math.floor(px)-.5,v=py-Math.floor(py)-.5,d=DIR[((Math.round(h)%4)+4)%4];
+    const i=px<0||py<0||px>=COLS||py>=ROWS?-1:Math.floor(py)*COLS+Math.floor(px),u=px-Math.floor(px)-.5,v=py-Math.floor(py)-.5,d=DIR[((Math.round(h)%4)+4)%4];
     bot.position.set(px-COLS/2,rise(i,u,v),py-ROWS/2);
     bot.rotation.set(0,-(h-1)*Math.PI/2,0);bot.rotation.order='YXZ';
     bot.rotation.z=Math.atan((rise(i,u+d[0]*.08,v+d[1]*.08)-rise(i,u-d[0]*.08,v-d[1]*.08))/.16);
+    bot.rotation.x=0;
+    if(cells[i]?.id=='tile_bumps'){
+      const q=(d[0]?u:v)*Math.PI/.11;
+      bot.position.y+=.022*Math.abs(Math.sin(q));bot.rotation.z+=.06*Math.sin(q*2);bot.rotation.x=.05*Math.sin(q*1.3);
+    }
   }
-  function reset(){dropped.clear();flag.rotation.z=1.45;cubes.forEach(c=>{c.visible=true;c.position.y=c.userData.y})}
+  function reset(){dropped.clear();flag.rotation.x=0;cubes.forEach(c=>{c.visible=true;c.position.y=c.userData.y})}
   function drop(end,color,x,y){
     const c=cubes.find(c=>c.visible&&c.userData.end==end);
-    if(c){c.visible=false;if(level=='mid')cubes.filter(o=>o.visible&&o.userData.end==end).forEach(o=>o.position.y-=.084)}
+    if(c){c.visible=false;if(level=='high'){const h=horns[Math.sign(c.position.z)];if(h)h.rotation.x+=Math.PI/2}if(level=='mid')cubes.filter(o=>o.visible&&o.userData.end==end).forEach(o=>o.position.y-=.084)}
     box(dropped,.085,.085,.085,color,x-COLS/2,.045,y-ROWS/2);
   }
-  const view={th:0,ph:.72,zoom:1},ptr=new Map();let moved=0,pinch=0;
+  let orbit=false,last360=0,base=null,fitKey='';
+  const view={th:0,ph:.72,zoom:1,x:0,z:0},ptr=new Map();let moved=0,pinch=0,mid=null,camD=10;
   const el=R.domElement,ray=new THREE.Raycaster();
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=ptr.size>1?99:0;pinch=0};
+  el.onpointerdown=e=>{orbit=false;el.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=ptr.size>1?99:0;pinch=0;mid=null};
   el.onpointermove=e=>{
     const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
-    if(ptr.size>1){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)view.zoom=Math.min(2,Math.max(.35,view.zoom*pinch/d));pinch=d;return}
-    moved+=Math.abs(dx)+Math.abs(dy);view.th-=dx*.007;view.ph=Math.min(1.4,Math.max(.02,view.ph-dy*.007));
+    if(ptr.size>1){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pinch&&d)view.zoom=Math.min(2,Math.max(.08,view.zoom*pinch/d));
+      if(mid){const k=.69*camD/el.clientHeight,sx=(m[0]-mid[0])*k,sy=(m[1]-mid[1])*k/(Math.max(.45,Math.abs(Math.cos(view.ph)))*(Math.cos(view.ph)<0?-1:1)),c=Math.cos(view.th),n=Math.sin(view.th);
+        view.x=Math.min(COLS/2+1,Math.max(-COLS/2-1,view.x-c*sx-n*sy));view.z=Math.min(ROWS/2+1,Math.max(-ROWS/2-1,view.z+n*sx-c*sy))}
+      pinch=d;mid=m;return}
+    moved+=Math.abs(dx)+Math.abs(dy);if(moved>14&&!follow)$('cam').textContent='กล้อง: หมุนเอง';view.th-=dx*2*Math.PI/el.clientWidth*(Math.sin(view.ph)<0?-1:1);view.ph-=dy*.007;view.ph=Math.atan2(Math.sin(view.ph),Math.cos(view.ph));
   };
-  el.onpointercancel=e=>ptr.delete(e.pointerId);
-  el.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>14)return;
+  el.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0;mid=null};
+  el.onpointerup=e=>{ptr.delete(e.pointerId);pinch=0;mid=null;if(moved>14)return;
     const r=el.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
     const p=ray.ray.intersectPlane(new THREE.Plane(new V(0,1,0),0),new V());if(!p)return;
     const c=Math.floor(p.x+COLS/2),w=Math.floor(p.z+ROWS/2);if(c>=0&&c<COLS&&w>=0&&w<ROWS)tap(w*COLS+c)};
-  el.onwheel=e=>{e.preventDefault();view.zoom=Math.min(2,Math.max(.35,view.zoom*(1+e.deltaY*.001)))};
+  // กดค้างบนแผ่นในมุม 3D แล้วลากย้าย: ฉากนิ่ง ขยับแค่แผ่น
+  {const rot=el.onpointerdown,pan=el.onpointermove,up=el.onpointerup,cancel=el.onpointercancel;
+  const drop=put(S,new THREE.BoxGeometry(1,.06,1),'#22c55e',0,.06,0,{transparent:true,opacity:.6});drop.visible=false;
+  const src=put(S,new THREE.BoxGeometry(1,.3,1),'#ff9d9d',0,.15,0,{transparent:true,opacity:.75});src.visible=false;
+  let g=null,timer=0,start=null;
+  const at=(x,y)=>{const r=el.getBoundingClientRect();ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},cam);
+    const p=ray.ray.intersectPlane(new THREE.Plane(new V(0,1,0),0),new V());if(!p)return-1;
+    const c=Math.floor(p.x+COLS/2),w=Math.floor(p.z+ROWS/2);return c>=0&&c<COLS&&w>=0&&w<ROWS?w*COLS+c:-1};
+  const move=(x,y)=>{g.e.style.transform=`translate(${x-32}px,${y-84}px)`;g.to=at(x,y-52);drop.visible=g.to>=0;
+    if(g.to>=0)drop.position.set(g.to%COLS-COLS/2+.5,.06,(g.to/COLS|0)-ROWS/2+.5)};
+  const stop=()=>{clearTimeout(timer);if(g){g.e.remove();g=null}drop.visible=src.visible=false};
+  el.onpointerdown=e=>{rot(e);stop();if(ptr.size>1)return;const i=at(e.clientX,e.clientY);if(i<0||!grid[i])return;start=[e.clientX,e.clientY];
+    timer=setTimeout(()=>{const o=document.createElement('div');o.className='ghost';o.style.width='64px';
+      const c=document.createElement('span');c.className='cell';c.style.display='grid';tile(grid[i],c);o.append(c);(wrap.classList.contains('full')?wrap:document.body).append(o);
+      g={e:o,from:i,to:i};src.position.set(i%COLS-COLS/2+.5,.15,(i/COLS|0)-ROWS/2+.5);src.visible=true;moved=99;navigator.vibrate?.(20);move(...start)},250)};
+  el.onpointermove=e=>{if(g)return move(e.clientX,e.clientY);if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(timer);pan(e)};
+  el.onpointerup=e=>{const d=g;if(d)move(e.clientX,e.clientY);stop();up(e);
+    if(d&&d.to>=0&&d.to!=d.from){const a=d.from,b=d.to;snap();[grid[a],grid[b]]=[grid[b],grid[a]];[grid[a],grid[b]].forEach(c=>c&&delete c.manual);sel=pick=null;render()}};
+  el.onpointercancel=e=>{stop();cancel(e)};
+  el.oncontextmenu=e=>e.preventDefault();el.style.webkitUserSelect=el.style.userSelect='none';el.style.webkitTouchCallout='none'}
+  el.onwheel=e=>{e.preventDefault();view.zoom=Math.min(2,Math.max(.08,view.zoom*(1+e.deltaY*.001)))};
   const mark=put(S,new THREE.BoxGeometry(1,.02,1),'#f2b705',0,.02,0,{transparent:true,opacity:.45});
   const look=new V();
+  const bar=document.createElement('div');bar.id='vbar';wrap.append(bar);
+  const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;bar.append(b);return b};
+  const vp=btn('',()=>$('play').click()),va=(vp.id='vstart',btn)('↺ เริ่มใหม่',()=>$('again').click()),vc=btn('กล้อง',()=>$('cam').click());
+  btn('⟳ หมุน 360°',()=>{orbit=!orbit});
+  const vr=btn('หมุน 90°',()=>$('rot').click()),vd=btn('ลบแผ่น',()=>$('del').click());
+  const vl=btn('เส้น: เปิด',()=>{trail.visible=!trail.visible;vl.textContent=trail.visible?'เส้น: เปิด':'เส้น: ปิด'});
+  const fb=btn('⛶ เต็มจอ',()=>{const on=wrap.classList.toggle('full');view.x=view.z=0;view.zoom=1;view.th=0;view.ph=.72;follow=false;$('cam').textContent='กล้อง: มุมเฉียง';document.body.style.overflow=on?'hidden':'';document.body.classList.toggle('full',on);base=null;fb.textContent=on?'✕ ออกจากเต็มจอ':'⛶ เต็มจอ'});
   (function loop(){
     requestAnimationFrame(loop);
-    const w=wrap.clientWidth;if(!w)return;const h=Math.round(Math.min(w*.7,innerHeight*.7));
+    const now=performance.now();if(orbit)view.th+=Math.min(50,now-last360)*.0005;last360=now;
+    const w=wrap.clientWidth;if(!w)return;const full=wrap.classList.contains('full'),h=full?wrap.clientHeight:Math.round(Math.min(w*.7,innerHeight*.7));
+      vp.hidden=$('player').hidden;vc.hidden=!full;va.hidden=!full||vp.hidden;vr.hidden=vd.hidden=!full||sel==null||!grid[sel];vp.textContent=$('play').textContent;
     if(el.width!=Math.floor(w*R.getPixelRatio())||el.height!=Math.floor(h*R.getPixelRatio())){R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
     const chase=follow&&bot.visible;look.lerp(chase?bot.position:new V(),.08);
-    const dist=(chase?3.2:Math.max(7.6,13/cam.aspect))*view.zoom,s=Math.sin(view.ph)*dist;
-    cam.position.set(look.x+Math.sin(view.th)*s,look.y+Math.cos(view.ph)*dist,look.z+Math.cos(view.th)*s);cam.lookAt(look);
+    // ระยะกล้องคิดใหม่เฉพาะตอนเปลี่ยนความกว้างจอหรือเลือกมุมกล้อง การหมุนจึงไม่ซูมเอง
+    if(fitKey!=w+'|'+full+size){fitKey=w+'|'+full+size;base=null}
+    base??=fit(view.th,view.ph,cam);
+    const dist=(chase?3.2:base)*view.zoom,s=Math.sin(view.ph)*dist;camD=dist;
+    const to=look.clone().add(new V(view.x,0,view.z));cam.position.set(to.x+Math.sin(view.th)*s,to.y+Math.cos(view.ph)*dist,to.z+Math.cos(view.th)*s);cam.up.set(-Math.sin(view.th)*Math.cos(view.ph),Math.sin(view.ph),-Math.cos(view.th)*Math.cos(view.ph));cam.lookAt(to);
     mark.visible=sel!=null;if(sel!=null){const[x,z]=at(sel);mark.position.set(x,rise(sel,0,0)+.02,z)}
     R.render(S,cam);
   })();
-  $('cam').onclick=()=>{if(follow){follow=false;view.ph=.72;view.zoom=1}else if(view.ph>.1){view.ph=.02;view.th=0}else{follow=true;view.ph=.9}
-    $('cam').textContent=follow?'กล้อง: ตามหุ่น':view.ph<.1?'กล้อง: มุมบน':'กล้อง: มุมเฉียง'};
-  return{build(g){robot();build(g)},pose,reset,drop,flag:k=>flag.rotation.z=1.45*(1-Math.min(1,k*2))};
+  const camName=()=>$('cam').textContent=follow?'กล้อง: ตามหุ่น':Math.abs(view.ph)<.1?'กล้อง: มุมบน':'กล้อง: มุมเฉียง';
+  const home=()=>{follow=orbit=false;Object.assign(view,{th:0,ph:.72,zoom:1,x:0,z:0});base=null;camName()};
+  $('cam').onclick=()=>{view.x=view.z=0;view.zoom=1;base=null;
+    if(follow)return home();
+    if(Math.abs(view.ph)>.1){view.ph=.02;view.th=0}else{follow=true;view.ph=.9}
+    camName()};
+  btn('◎ รีเซ็ตมุมมอง',home);
+  const trail=new THREE.Group();S.add(trail);
+  // ระยะกล้องที่เห็นมุมโต๊ะครบทุกมุมมอง เปลี่ยนต่อเนื่อง ไม่กระโดด
+  function fit(th,ph,cam){
+    const tv=Math.tan(cam.fov*Math.PI/360),th2=tv*cam.aspect,st=Math.sin(th),ct=Math.cos(th),sp=Math.sin(ph),cp=Math.cos(ph);
+    const back=new V(st*sp,cp,ct*sp),up=new V(-st*cp,sp,-ct*cp),right=new V(ct,0,-st);
+    let d=4;
+    for(const x of[-1,1])for(const z of[-1,1]){
+      const p=new V(x*(COLS+1)/2,0,z*(ROWS+1)/2),near=p.dot(back);
+      d=Math.max(d,near+Math.abs(p.dot(right))/th2,near+Math.abs(p.dot(up))/tv);
+    }
+    return d*1.06;
+  }
+  function path(segs){
+    trail.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});trail.clear();
+    for(const[a,b,c,d,col,,check]of segs){
+      const len=Math.hypot(c-a,d-b),n=Math.max(1,Math.ceil(len*6));
+      const up=(x,y)=>{const i=Math.floor(y)*COLS+Math.floor(x);return rise(i,x%1-.5,y%1-.5)+.045};
+      for(let k=0;k<n;k++){
+        const p=[a+(c-a)*k/n,b+(d-b)*k/n],q=[a+(c-a)*(k+1)/n,b+(d-b)*(k+1)/n];
+        const u=new V(p[0]-COLS/2,up(...p),p[1]-ROWS/2),v=new V(q[0]-COLS/2,up(...q),q[1]-ROWS/2);
+        const m=new THREE.Mesh(new THREE.BoxGeometry(.022,.006,u.distanceTo(v)+.02),new THREE.MeshBasicMaterial({color:col}));
+        m.position.copy(u).add(v).multiplyScalar(.5);m.lookAt(v);trail.add(m);
+        if(k==n-1&&check){for(const r of[Math.PI/4,-Math.PI/4]){const x=new THREE.Mesh(new THREE.BoxGeometry(.022,.008,.11),m.material.clone());x.position.copy(v);x.rotation.y=r;trail.add(x)}}
+        else if(k==n-1){const dot=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.008,16),m.material.clone());dot.position.copy(v);trail.add(dot)}
+      }
+    }
+  }
+  return{path,build(g){setTable();robot();build(g)},pose,reset,drop,fall:(k,back)=>{const d=Math.max(0,(k-.2)/.8),s=back?1:-1;bot.position.y-=2.25*Math.min(1,d*d*1.25);bot.rotation.z+=s*(Math.min(k,.2)*2.5+d*2.6);bot.rotation.x+=d*.5},spin:(l,r)=>wheels.forEach(w=>w.rotation.z-=w.userData.side>0?r:l),volt:v=>{const t=v.toFixed(2);if(t==lastV)return;lastV=t;const g=volt.map.image.getContext('2d');g.fillStyle='#220607';g.fillRect(0,0,128,64);text(g,t,64,34,44,'#ff3b30');volt.map.needsUpdate=true},flag:k=>flag.rotation.x=Math.PI/2*Math.min(1,k*2)};
 })();
 </script>
 <script>
 show(false);
 starts();load();preset();
+const sum=()=>$('cfgsum').textContent='⚙️ '+[...document.querySelectorAll('#cfg .opts .on')].filter(b=>!b.closest('[hidden]')).map(b=>b.textContent).join(' · ');
+new MutationObserver(sum).observe(document.querySelector('#cfg .opts'),{childList:true,subtree:true,attributes:true});sum();
 </script>
 </body>
 </html>
