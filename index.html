@@ -135,7 +135,7 @@ button,summary{min-height:44px}#field .cell,.card .cell,#pal .cell{min-height:0}
 <div id="right"><div class="blk" style="order:2"><div class="row"><button class="main" id="rand">สุ่มสนาม</button><button id="undo" disabled>↶ ย้อนกลับ</button><button id="clear">ล้าง</button></div>
 <div id="status" class="row" aria-live="polite"></div>
 </div>
-<div class="blk" style="order:3"><div class="row"><button id="rot" disabled>หมุน 90°</button><button id="del" disabled>ลบแผ่น</button><span>ลากแผ่นไปวางได้เลย ลากออกนอกสนามเพื่อลบ หรือแตะเลือกเพื่อหมุน</span></div>
+<div class="blk" style="order:3"><div class="row"><button id="rot" disabled>หมุน 90°</button><button id="del" disabled>ลบแผ่น</button><span>ลากแผ่นไปวางได้เลย ลากออกนอกสนามเพื่อลบ ดับเบิลแตะที่แผ่นเพื่อหมุน</span></div>
 <div id="pal"></div>
 </div>
 <div class="blk" style="order:7"><div id="inobox" hidden>
@@ -872,11 +872,15 @@ function snap(s=state()){past.push(s);if(past.length>50)past.shift();$('undo').d
 $('undo').onclick=()=>{const p=past.pop();if(!p)return;$('undo').disabled=!past.length;
   const changed=p.level!=level;level=p.level;grade=p.grade;custom=p.custom;setSize(p.c,p.r);grid=JSON.parse(p.g);run=null;if(changed)load();
   run=null;sel=pick=null;legSel=-1;fresh=true;modes();render()};
+// แตะ = เลือก, ดับเบิลแตะ (2 ทีเร็ว ๆ) = หมุน 90° (ย้ายแผ่นใช้กดค้างแล้วลาก)
+let lastTap={i:-1,t:0};
 function tap(i){
-  if(pick?remaining(pick)>0:sel!=null&&sel!=i)snap();
-  if(pick){if(remaining(pick)>0)grid[i]={id:pick,rot:0};if(remaining(pick)<1)pick=null}
-  else if(sel==null){if(grid[i])sel=i}
-  else{if(sel!=i){[grid[i],grid[sel]]=[grid[sel],grid[i]];[grid[i],grid[sel]].forEach(c=>c&&delete c.manual)}sel=null}
+  const now=performance.now(),twice=lastTap.i==i&&now-lastTap.t<400;lastTap={i,t:twice?0:now};
+  if(pick){if(remaining(pick)>0){snap();grid[i]={id:pick,rot:0}}if(remaining(pick)<1)pick=null}
+  else if(twice&&grid[i]){sel=i;$('rot').disabled=false;$('rot').click();
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('field').querySelectorAll(':scope>.cell')[i]?.animate([{transform:'rotate(-90deg)'},{transform:'none'}],220);
+    return}
+  else sel=grid[i]&&sel!=i?i:null;
   render();
 }
 document.getElementById('copyino').onclick=e=>{
@@ -999,7 +1003,6 @@ $('b3').onclick=()=>show(true);$('b2').onclick=()=>show(false);
 @keyframes wig{to{filter:brightness(.85)}}
 @media(prefers-reduced-motion:reduce){.ghost .cell,#field .cell.over{animation:none;transition:none}}
 #field .cell:has(i),#pal button:not(:disabled){touch-action:none}
-#lock #pal button:not(:disabled){touch-action:pan-x}
 </style>
 <script>
 (()=>{
@@ -1014,6 +1017,7 @@ function hit(x,y){
 }
 const anim=(e,k,t=300)=>calm?null:e.animate(k,{duration:t,easing:'cubic-bezier(.2,.8,.3,1.3)'});
 function lift(){
+  if(!d||d.on)return;clearTimeout(d.timer);
   d.on=true;const src=d.from!=null?d.el:d.el.querySelector('.cell');
   if(d.from==null)show(false);
   const w=(cells()[0]||src).getBoundingClientRect().width;
@@ -1066,25 +1070,37 @@ addEventListener('pointerdown',e=>{
   const from=c?cells().indexOf(c):null;
   if(!(c&&grid[from])&&!(p&&!p.disabled))return;
   d={el:c||p,from,id:p?.dataset.t,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pid:e.pointerId,touch:e.pointerType=='touch',to:-1};
-  if(d.touch){e.target.releasePointerCapture?.(e.pointerId);if(from!=null)d.timer=setTimeout(lift,220)}
+  if(d.touch){e.target.releasePointerCapture?.(e.pointerId);if(from!=null)d.timer=setTimeout(lift,350)}
 });
 addEventListener('pointermove',e=>{
   if(!d||e.pointerId!=d.pid)return;
   if(d.on)return move(e.clientX,e.clientY);
   const far=Math.hypot(e.clientX-d.x,e.clientY-d.y);
-  if(far>6)lift();
+  if(d.touch&&d.from!=null){if(far>12)end()}
+  else if(far>6)lift();
 });
 addEventListener('pointerup',e=>{if(d&&e.pointerId==d.pid){
-  if(d.touch&&d.from!=null&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<=6){const i=d.from;end(false);eat=false;tap(i);eat=true;setTimeout(()=>eat=false,50);return}
+  if(d.touch&&d.from!=null&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<=6){const i=d.from,held_=d.on;end(false);eat=false;if(!held_)tap(i);eat=true;setTimeout(()=>eat=false,50);return}
+  if(d.touch&&!d.on&&d.from==null){const b=d.el;end(false);b.click();eat=true;setTimeout(()=>eat=false,50);return}
   if(d.on)move(e.clientX,e.clientY);end(true)}});
 addEventListener('pointercancel',()=>end());
 addEventListener('keydown',e=>{if(e.key=='Escape')end()});
-addEventListener('touchstart',e=>{const c=e.target.closest?.('#field .cell');if(c&&grid[cells().indexOf(c)]&&e.cancelable)e.preventDefault()},{passive:false});
+// แตะโดนแผ่น = ล็อกทั้งหน้าจนกว่าจะยกนิ้ว
+let held=null;
+const free=e=>{if(!held||e.touches.length)return;document.documentElement.style.overflow=held.o;held=null};
+addEventListener('touchstart',e=>{
+  const c=e.target.closest?.('#field .cell'),p=e.target.closest?.('#pal button:not(:disabled)');
+  if(!(c&&grid[cells().indexOf(c)])&&!p)return;
+  if(e.cancelable)e.preventDefault();
+  held||={x:scrollX,y:scrollY,o:document.documentElement.style.overflow};
+  document.documentElement.style.overflow='hidden';
+  e.target.addEventListener('touchend',free);e.target.addEventListener('touchcancel',free); // แผ่นอาจถูกวาดใหม่ก่อนยกนิ้ว
+},{passive:false,capture:true});
+addEventListener('touchend',free);addEventListener('touchcancel',free);
+addEventListener('scroll',()=>{if(held&&(scrollX!=held.x||scrollY!=held.y))scrollTo(held.x,held.y)},{passive:true,capture:true});
 addEventListener('touchmove',e=>{
   const t=e.touches[0],inPal=e.target.closest?.('#lock #pal');
-  const sideways=d&&!d.on&&inPal&&Math.abs(t.clientX-d.x)>Math.abs(t.clientY-d.y);
-  if(sideways)return end();
-  if(d||(e.target.closest?.('#lock')&&!inPal))e.preventDefault();
+  if(held||d||(e.target.closest?.('#lock')&&!inPal))e.preventDefault();
 },{passive:false});
 addEventListener('contextmenu',e=>{if(d)e.preventDefault()});
 addEventListener('dragstart',e=>{if(d)e.preventDefault()});
@@ -1094,12 +1110,12 @@ addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault()}},tr
 <style>
 #lockbtn{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:80;min-height:48px;padding:0 18px;border-radius:24px;box-shadow:0 4px 14px #0005;background:#1d1d1f;color:#fff;font-weight:700}
 html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
-#lock{position:fixed;inset:0;z-index:90;background:#f2f2f4;color:#1d1d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));overflow:hidden;touch-action:none}
+#lock{position:fixed;inset:0;z-index:90;background:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));overflow:hidden;touch-action:none}
 #lock>*{flex:none;max-width:100%;margin:0}
 #lock #field{box-sizing:border-box}
 #lock #field .cell{touch-action:none}
-#lock #pal{display:flex;width:100%;overflow-x:auto;touch-action:pan-x}
-#lock #pal button{flex:0 0 76px;touch-action:pan-x}
+#lock #pal{width:100%;max-width:900px}
+#lock #pal button{touch-action:none}
 #lock #lockbtn{position:static}
 #lock .row>span{display:none}
 </style>
@@ -1108,7 +1124,8 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 const btn=document.createElement('button');btn.id='lockbtn';btn.type='button';
 const label='🔒 จัดวางแบบล็อกจอ';btn.textContent=label;document.body.append(btn);
 let back=[],box=null,was3d=false;
-function fit(){if(box)$('field').style.width=Math.min(innerWidth-16,Math.max(240,(innerHeight-330)*COLS/ROWS))+'px'}
+function fit(){if(!box)return;const f=$('field'),other=[...box.children].filter(e=>e!=f).reduce((n,e)=>n+e.offsetHeight+8,24);
+  f.style.width=Math.min(innerWidth-16,Math.max(240,(innerHeight-other)*COLS/ROWS))+'px'}
 btn.onclick=()=>{
   if(box){
     back.forEach(([e,m])=>m.replaceWith(e));back=[];$('field').style.width='';
@@ -1361,19 +1378,24 @@ const V3=(()=>{
     const c=Math.floor(p.x+COLS/2),w=Math.floor(p.z+ROWS/2);if(c>=0&&c<COLS&&w>=0&&w<ROWS)tap(w*COLS+c)};
   // กดค้างบนแผ่นในมุม 3D แล้วลากย้าย: ฉากนิ่ง ขยับแค่แผ่น
   {const rot=el.onpointerdown,pan=el.onpointermove,up=el.onpointerup,cancel=el.onpointercancel;
-  const drop=put(S,new THREE.BoxGeometry(1,.06,1),'#22c55e',0,.06,0,{transparent:true,opacity:.6});drop.visible=false;
-  const src=put(S,new THREE.BoxGeometry(1,.3,1),'#ff9d9d',0,.15,0,{transparent:true,opacity:.75});src.visible=false;
+  const drop=put(S,new THREE.BoxGeometry(1,.02,1),'#22c55e',0,.04,0,{transparent:true,opacity:.6});drop.visible=false;
+  const src=put(S,new THREE.BoxGeometry(1,.02,1),'#ff9d9d',0,.015,0,{transparent:true,opacity:.75});src.visible=false;
   let g=null,timer=0,start=null;
   const at=(x,y)=>{const r=el.getBoundingClientRect();ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},cam);
     const p=ray.ray.intersectPlane(new THREE.Plane(new V(0,1,0),0),new V());if(!p)return-1;
     const c=Math.floor(p.x+COLS/2),w=Math.floor(p.z+ROWS/2);return c>=0&&c<COLS&&w>=0&&w<ROWS?w*COLS+c:-1};
-  const move=(x,y)=>{g.e.style.transform=`translate(${x-32}px,${y-84}px)`;g.to=at(x,y-52);drop.visible=g.to>=0;
-    if(g.to>=0)drop.position.set(g.to%COLS-COLS/2+.5,.06,(g.to/COLS|0)-ROWS/2+.5)};
-  const stop=()=>{clearTimeout(timer);if(g){g.e.remove();g=null}drop.visible=src.visible=false};
+  // ยกแผ่น 3D ชิ้นจริงของช่องนั้น ขนาดเท่าเดิม
+  const lift=i=>{const t=new THREE.Group(),hidden=[];field.children.forEach(m=>{const c=new THREE.Box3().setFromObject(m).getCenter(new V());
+      if(Math.floor(c.x+COLS/2)==i%COLS&&Math.floor(c.z+ROWS/2)==(i/COLS|0)){t.add(m.clone());hidden.push(m)}});
+    hidden.forEach(m=>m.visible=false);S.add(t);return{t,hidden,from:i,to:i}};
+  const move=(x,y)=>{const r=el.getBoundingClientRect();ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},cam);
+    const p=ray.ray.intersectPlane(new THREE.Plane(new V(0,1,0),-.35),new V());if(!p)return;
+    g.t.position.set(p.x-(g.from%COLS-COLS/2+.5),.35,p.z-((g.from/COLS|0)-ROWS/2+.5));
+    const c=Math.floor(p.x+COLS/2),w=Math.floor(p.z+ROWS/2);g.to=c>=0&&c<COLS&&w>=0&&w<ROWS?w*COLS+c:-1;drop.visible=g.to>=0;
+    if(g.to>=0)drop.position.set(c-COLS/2+.5,.04,w-ROWS/2+.5)};
+  const stop=()=>{clearTimeout(timer);if(g){S.remove(g.t);g.hidden.forEach(m=>m.visible=true);g=null}drop.visible=src.visible=false};
   el.onpointerdown=e=>{rot(e);stop();if(ptr.size>1)return;const i=at(e.clientX,e.clientY);if(i<0||!grid[i])return;start=[e.clientX,e.clientY];
-    timer=setTimeout(()=>{const o=document.createElement('div');o.className='ghost';o.style.width='64px';
-      const c=document.createElement('span');c.className='cell';c.style.display='grid';tile(grid[i],c);o.append(c);(wrap.classList.contains('full')?wrap:document.body).append(o);
-      g={e:o,from:i,to:i};src.position.set(i%COLS-COLS/2+.5,.15,(i/COLS|0)-ROWS/2+.5);src.visible=true;moved=99;navigator.vibrate?.(20);move(...start)},250)};
+    timer=setTimeout(()=>{g=lift(i);src.position.set(i%COLS-COLS/2+.5,.015,(i/COLS|0)-ROWS/2+.5);src.visible=true;moved=99;navigator.vibrate?.(20);move(...start)},350)};
   el.onpointermove=e=>{if(g)return move(e.clientX,e.clientY);if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clearTimeout(timer);pan(e)};
   el.onpointerup=e=>{const d=g;if(d)move(e.clientX,e.clientY);stop();up(e);
     if(d&&d.to>=0&&d.to!=d.from){const a=d.from,b=d.to;snap();[grid[a],grid[b]]=[grid[b],grid[a]];[grid[a],grid[b]].forEach(c=>c&&delete c.manual);sel=pick=null;render()}};
